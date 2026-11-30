@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag Match Basket</title>
+<meta name="theme-color" content="#e8590c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tag Match">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plan : barre fixe en haut, une vue à la fois (banc / vidéo / réglages).
+     Banc = grilles de gros boutons par famille ; vidéo = lecteur + liste de clips. */
+  --bg:#eef0f2; --surface:#ffffff; --raised:#f6f7f8; --ink:#17202a; --muted:#5b6672; --line:#d3d8de;
+  --accent:#e8590c; --accent-ink:#ffffff;
+  --att:#e8590c; --def:#1864ab; --ind:#2b8a3e; --div:#6741d9; --sync:#17202a;
+  --ok:#2b8a3e; --warn:#b35c00; --bad:#c92a2a;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#11161b; --surface:#1a2129; --raised:#222b35; --ink:#e8edf1; --muted:#98a5b1; --line:#2e3944;
+    --accent:#ff7a2f; --accent-ink:#1a0d04;
+    --att:#ff7a2f; --def:#4dabf7; --ind:#51cf66; --div:#9775fa; --sync:#e8edf1;
+    --ok:#51cf66; --warn:#ffa94d; --bad:#ff6b6b;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#11161b; --surface:#1a2129; --raised:#222b35; --ink:#e8edf1; --muted:#98a5b1; --line:#2e3944;
+  --accent:#ff7a2f; --accent-ink:#1a0d04;
+  --att:#ff7a2f; --def:#4dabf7; --ind:#51cf66; --div:#9775fa; --sync:#e8edf1;
+  --ok:#51cf66; --warn:#ffa94d; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4;-webkit-text-size-adjust:100%}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+.top{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px}
+.brand{font-family:var(--display);font-weight:700;font-size:22px;text-transform:uppercase}
+.brand b{color:var(--accent)}
+.tabs{display:flex;gap:4px}
+.tabs a{font-family:var(--display);font-weight:600;font-size:18px;text-transform:uppercase;text-decoration:none;color:var(--muted);padding:6px 12px;border-radius:6px}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--surface)}
+.status{margin-left:auto;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.status i{width:9px;height:9px;border-radius:50%;background:var(--muted);display:inline-block}
+.status.ok i{background:var(--ok)} .status.warn i{background:var(--warn)} .status.bad i{background:var(--bad)}
+main{padding:12px 16px 80px;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.btn{background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-weight:600;min-height:42px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad)}
+.btn.small{min-height:34px;padding:5px 10px;font-size:14px}
+select,input[type=text],input[type=number],textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px}
+textarea{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.5}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.hint{color:var(--muted);font-size:14px;margin:0;max-width:65ch}
+/* Banc */
+.score{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--raised);border-radius:999px;padding:8px 14px;font-family:var(--display);font-weight:600;font-size:18px;min-width:48px;min-height:44px}
+.fbadge{display:inline-block;font-family:var(--body);font-size:12px;font-weight:700;border-radius:4px;padding:0 5px;background:var(--warn);color:#fff;margin-left:2px}
+.fbadge.hot{background:var(--bad)}
+.chip small{font-family:var(--body);font-weight:500;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.clock{font-family:var(--display);font-weight:700;font-size:34px;font-variant-numeric:tabular-nums;line-height:1}
+.clock small{display:block;font-family:var(--body);font-weight:500;font-size:12px;color:var(--muted)}
+.pausebar{position:sticky;top:58px;z-index:15;background:var(--warn);color:#fff;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-weight:600}
+.paused .pad{opacity:.35}
+.phasebtn{background:var(--def);border-color:var(--def);color:#fff;font-family:var(--display);font-weight:700;font-size:18px;text-transform:uppercase}
+.phasebtn.go{background:var(--ok);border-color:var(--ok)}
+.phasebar{background:var(--def)} .endbar{background:var(--ink);color:var(--surface)}
+.endbar a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+#btnPause[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:#fff}
+.syncbtn{background:var(--sync);color:var(--surface);border:0;border-radius:10px;padding:12px 18px;font-family:var(--display);font-weight:700;font-size:20px;text-transform:uppercase;min-height:52px}
+.fam h3{font-size:18px;text-transform:uppercase;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.fam h3::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+.pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pad{background:var(--surface);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:10px;min-height:68px;padding:8px 10px;text-align:left;font-family:var(--display);font-weight:600;font-size:21px;line-height:1.1;overflow-wrap:anywhere}
+.pad:active,.pad.hit{background:var(--c);color:var(--surface)}
+.c-att{--c:var(--att)} .c-def{--c:var(--def)} .c-ind{--c:var(--ind)} .c-div{--c:var(--div)} .c-sync{--c:var(--sync)}
+.recent{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.recent li{display:flex;gap:10px;align-items:center;font-size:15px;border-bottom:1px solid var(--line);padding:4px 0}
+.recent time{font-variant-numeric:tabular-nums;color:var(--muted);min-width:52px}
+.pill{display:inline-block;border-radius:5px;padding:1px 7px;font-size:13px;font-weight:600;background:var(--c);color:var(--surface);white-space:nowrap}
+.toast{position:fixed;left:16px;right:16px;bottom:16px;margin:0 auto;max-width:520px;background:var(--ink);color:var(--surface);border-radius:10px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;z-index:40;font-weight:500}
+.toast button{background:transparent;border:1px solid currentColor;border-radius:6px;color:inherit;padding:6px 12px;font-weight:600}
+/* Vidéo */
+.vstage{position:relative}
+.hud{display:none}
+.vstage.big,.vstage:fullscreen{background:#000;display:flex;align-items:center;justify-content:center}
+.vstage.big{position:fixed;inset:0;z-index:60}
+body.bigvid{overflow:hidden}
+.vstage.big video,.vstage:fullscreen video{width:100%;height:100%;max-height:none;border-radius:0;object-fit:contain}
+.vstage.big .hud,.vstage:fullscreen .hud{display:flex;flex-direction:column;gap:10px;position:absolute;left:16px;right:16px;top:16px;pointer-events:none;color:#fff;font-family:var(--body)}
+.hudtop{display:flex;gap:12px;align-items:center;pointer-events:auto}
+.hudmic{font-family:var(--display);font-weight:700;font-size:24px;text-transform:uppercase;border-radius:999px;border:3px solid #fff;background:rgba(0,0,0,.55);color:#fff;padding:8px 22px;min-height:56px}
+.hudmic[aria-pressed="true"]{background:#c92a2a;border-color:#c92a2a}
+.hudexit{margin-left:auto;font-size:18px;font-weight:600;border-radius:8px;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.55);color:#fff;padding:8px 14px;min-height:48px}
+.hudbuf{font-family:var(--display);font-weight:700;font-size:30px;text-shadow:0 2px 6px #000}
+.hudheard{align-self:flex-start;max-width:min(900px,90%);background:rgba(0,0,0,.62);border-radius:10px;padding:10px 16px;font-size:26px;line-height:1.3}
+.hudheard:empty{display:none}
+.hudheard,.hudlist{opacity:0;transition:opacity .5s}
+.hud.fresh .hudheard,.hud.fresh .hudlist{opacity:1}
+.hudheard .partial{color:#ced4da;font-style:italic}
+.hudheard .okv{color:#8ce99a;font-weight:700} .hudheard .nov{color:#ffc078;font-weight:700}
+.hudlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;align-self:flex-start}
+.hudlist li{background:rgba(0,0,0,.55);border-radius:8px;padding:6px 12px;font-size:22px;display:flex;gap:12px}
+.hudlist li time{font-variant-numeric:tabular-nums;color:#ced4da}
+.hudlist li.hint{display:none}
+.vdiag{border-left:5px solid var(--warn);background:var(--raised);border-radius:8px;padding:10px 12px;font-size:15px;white-space:pre-wrap}
+.vdiag.ok{border-left-color:var(--ok)} .vdiag.bad{border-left-color:var(--bad)}
+.vtag{gap:8px}
+.voice{display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.micbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:999px;border:2px solid var(--ink);background:var(--surface);font-family:var(--display);font-weight:700;font-size:19px;text-transform:uppercase;padding:6px 18px}
+.micbtn[aria-pressed="true"]{background:var(--bad);border-color:var(--bad);color:#fff}
+@media (prefers-reduced-motion:no-preference){.micbtn[aria-pressed="true"] svg{animation:pulse 1.2s ease-in-out infinite}}
+@keyframes pulse{50%{opacity:.35}}
+.heard{min-height:1.4em;font-size:15px}
+.heard .partial{color:var(--muted);font-style:italic}
+.heard .okv{color:var(--ok);font-weight:600} .heard .nov{color:var(--warn);font-weight:600}
+.vtag .chip{min-height:38px;padding:4px 11px;font-size:16px;min-width:40px}
+.vfams{display:flex;flex-direction:column;gap:8px}
+.vfams .fam h3{font-size:14px;margin-bottom:3px}
+.vfams .pads{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}
+.vfams .pad{min-height:46px;font-size:16px;padding:5px 7px;overflow-wrap:normal;hyphens:auto;border-left-width:6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;font-weight:600;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--raised);color:var(--ink)}
+.pad kbd{flex:none}
+.keys summary{cursor:pointer;font-weight:600;font-size:14px}
+#vbuf{font-weight:600;color:var(--ink)}
+@media (min-width:861px){.vgrid.tagmode .vleft{position:sticky;top:64px}}
+body.vt .toast{top:64px;bottom:auto;left:auto;right:16px;max-width:360px}
+.player{position:fixed;inset:0;z-index:45;background:rgba(10,14,18,.86);display:flex;align-items:center;justify-content:center;padding:16px}
+.pbox{background:var(--surface);border-radius:12px;padding:14px;width:min(1200px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.pbox video{max-height:72vh}
+.rpstage{position:relative}
+#rpDraw[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#rpCanvas{position:absolute;pointer-events:none;touch-action:none}
+#rpCanvas.on{pointer-events:auto;cursor:crosshair;outline:3px solid var(--accent);outline-offset:-3px;border-radius:8px}
+.rpdraw{gap:8px}.rpdraw .chip{min-height:36px;padding:4px 12px;font-size:16px}
+.swatch{width:36px;min-width:36px;padding:0!important;background:var(--sw)!important;border:2px solid var(--line)}
+.swatch[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+.pbox:fullscreen{width:100%;max-height:none;border-radius:0;padding:10px}
+.pbox:fullscreen video{max-height:calc(100vh - 190px)}
+.hasdraw{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 7px;font-size:13px;font-family:var(--body);font-weight:600;margin-left:6px}
+.rpctl{gap:8px}
+.rpctl .chip{min-height:36px;padding:4px 12px;font-size:16px}
+.rpfreeze{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:15px;cursor:pointer}
+.rpfreeze input{width:20px;height:20px}
+.frozen{color:var(--warn)}
+.rpclip{margin:0;font-family:var(--display);font-weight:600;font-size:20px}
+.rpclip .hint{font-family:var(--body);font-size:14px;font-weight:400}
+.rhead{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.rscore{display:flex;align-items:flex-end;gap:8px;font-family:var(--display);font-size:28px;font-weight:700}
+.rscore input{width:84px;font-family:var(--display);font-size:26px;font-weight:700;text-align:center}
+.tile.tier{border-top-color:var(--tc)}
+.tier-or{--tc:#c99a06} .tier-vert{--tc:var(--ok)} .tier-orange{--tc:var(--warn)} .tier-rouge{--tc:var(--bad)} .tier-na{--tc:var(--line)}
+.tbadge{display:inline-block;border-radius:5px;padding:1px 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:var(--tc);color:#fff;align-self:flex-start}
+.tier-na .tbadge{color:var(--muted)}
+.tile .ind{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px;border-top:1px solid var(--line);padding-top:4px;margin-top:4px}
+.tile .ind b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
+.tile .ind .dot{width:10px;height:10px;border-radius:50%;background:var(--tc);display:inline-block;margin-right:6px}
+.rcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.rpoints{display:flex;flex-direction:column;gap:10px}
+.rpoint{display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--raised);border-radius:8px}
+.rpoint textarea,.rpoint input[type=text]{font-family:var(--body);font-size:15px}
+.cliprow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.clipchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px}
+.clipchip button{border:0;background:transparent;font-weight:700;padding:2px 7px;border-radius:999px;min-height:28px}
+.cliprow select{min-height:34px;padding:4px 8px;font-size:13px;max-width:100%}
+table.rq td.tc{box-shadow:inset 4px 0 0 var(--tc)}
+.plcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:760px){.plcard{grid-template-columns:minmax(0,1fr)}}
+.plcard h3{font-size:24px}
+table.mini{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+table.mini th,table.mini td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.mini th:first-child,table.mini td:first-child{text-align:left}
+#tgTable input{width:80px;min-height:36px}
+.sctag{display:inline-block;background:var(--def);color:#fff;border-radius:5px;padding:0 7px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;vertical-align:middle;margin-left:6px}
+.eff{font-weight:700}
+.eff.good{color:var(--bad)} .eff.mid{color:var(--warn)} .eff.low{color:var(--ok)}
+.spl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:start;padding:8px;background:var(--raised);border-radius:8px}
+@media (max-width:760px){.spl{grid-template-columns:minmax(0,1fr)}}
+.spl h3{font-size:22px}
+.lbls{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.lbls span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:13px}
+.play{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--raised)}
+.play .thumbs{display:flex;gap:8px;overflow-x:auto}
+.play .thumbs svg{width:190px;flex:none;border-radius:6px}
+.boardwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:12px;align-items:start}
+@media (max-width:860px){.boardwrap{grid-template-columns:minmax(0,1fr)}}
+#board{width:100%;max-width:640px;border-radius:8px;touch-action:none;user-select:none;display:block}
+#board.move .tok{cursor:grab} #board.draw{cursor:crosshair}
+.btools{display:flex;flex-direction:column;gap:8px}
+.btools .chip{min-height:36px;padding:4px 11px;font-size:15px}
+.vgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
+@media (max-width:860px){.vgrid{grid-template-columns:minmax(0,1fr)}}
+video{width:100%;max-height:62vh;background:#000;border-radius:8px;display:block}
+.novid{border:2px dashed var(--line);border-radius:8px;padding:28px 16px;text-align:center;color:var(--muted)}
+.clips{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:70vh;overflow:auto}
+.clips>li{border-bottom:1px solid var(--line);padding:7px 4px;display:flex;flex-direction:column;gap:6px}
+.clips>li.on{background:var(--raised);box-shadow:inset 4px 0 0 var(--accent)}
+.cl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cl time{font-variant-numeric:tabular-nums;font-weight:600;min-width:58px}
+.cl .who{font-family:var(--display);font-weight:700;font-size:17px}
+.cl .note{color:var(--muted);font-size:14px;flex:1 1 120px;overflow-wrap:anywhere}
+.cl .sp{margin-left:auto;display:flex;gap:4px}
+.nocal{color:var(--warn);font-weight:600;font-size:13px}
+.edit{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;padding:6px;background:var(--raised);border-radius:8px}
+.edit input[type=number]{width:74px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal>div{background:var(--surface);border-radius:12px;padding:16px;width:min(760px,100%);max-height:90%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.tile{background:var(--surface);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.tile h3{font-size:16px;text-transform:uppercase;color:var(--muted)}
+.tile .big{font-family:var(--display);font-weight:700;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:14px;color:var(--muted)}
+table.st{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.st th,table.st td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.st th{font-family:var(--display);font-size:16px;text-transform:uppercase;color:var(--muted)}
+table.st th:first-child,table.st td:first-child{text-align:left;font-family:var(--display);font-weight:700;font-size:18px}
+table.st tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.lnk{background:none;border:0;padding:4px 6px;margin:-4px -6px;text-decoration:underline;text-underline-offset:3px;font-weight:600;border-radius:4px}
+ol.steps{margin:0;padding-left:20px;max-width:65ch;display:flex;flex-direction:column;gap:6px}
+@media (prefers-reduced-motion:no-preference){.pad{transition:background .12s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Tag <b>Match</b></div>
+  <nav class="tabs" aria-label="Vues">
+    <a href="#banc" data-tab="banc">Banc</a>
+    <a href="#stats" data-tab="stats">Stats</a>
+    <a href="#video" data-tab="video">Vidéo</a>
+    <a href="#rapport" data-tab="rapport">Rapport</a>
+    <a href="#reglages" data-tab="reglages">Réglages</a>
+  </nav>
+  <div class="status" id="status" role="status"><i></i><span id="statusTxt">Enregistré sur cet appareil</span></div>
+</header>
+
+<main>
+  <div class="row">
+    <label class="f" style="flex:1 1 220px">Match
+      <select id="selMatch"></select>
+    </label>
+    <button class="btn" id="btnNew" type="button" style="align-self:flex-end">Nouveau match</button>
+  </div>
+  <form class="panel" id="newForm" hidden>
+    <div class="row">
+      <label class="f" style="flex:1 1 240px">Nom du match
+        <input type="text" id="newName" placeholder="U15 – Adversaire, journée 6" autocomplete="off">
+      </label>
+      <label class="f" style="flex:1 1 180px">Type
+        <select id="newType"><option value="own">Match de mon équipe</option><option value="scout">Scouting d'un adversaire</option></select>
+      </label>
+      <label class="f" style="flex:1 1 180px">Effectif
+        <select id="newTeam"></select>
+      </label>
+      <button class="btn primary" type="submit" style="align-self:flex-end">Créer et commencer</button>
+      <button class="btn ghost" type="button" id="newCancel" style="align-self:flex-end">Annuler</button>
+    </div>
+  </form>
+
+  <!-- BANC -->
+  <section id="v-banc" style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <div class="score">
+        <div class="chips" id="periods" role="group" aria-label="Période"></div>
+        <div class="clock"><span id="clock">--:--</span><small>depuis le dernier top</small></div>
+        <button class="syncbtn" id="btnSync" type="button">Top synchro</button>
+        <button class="btn" id="btnPause" type="button">Pause</button>
+        <button class="btn" id="btnUndo" type="button">Annuler le dernier tag</button>
+        <button class="btn phasebtn" id="btnPhase" type="button">Fin du QT1</button>
+        <button class="btn danger" id="btnEnd" type="button">Fin du match</button>
+        <span class="hint" id="count"></span>
+      </div>
+      <div>
+        <div class="hint" style="margin-bottom:4px">Joueur pour le prochain tag (facultatif)</div>
+        <div class="chips" id="players" role="group" aria-label="Joueur"></div>
+      </div>
+    </div>
+    <div class="pausebar phasebar" id="phaseBar" hidden>
+      <span id="phaseTxt"></span>
+      <span class="row"><button class="btn primary" type="button" data-phasego="1" id="phaseGo"></button><button class="btn" type="button" data-endgo="1" id="phaseEnd" hidden>Fin du match</button></span>
+    </div>
+    <div class="pausebar endbar" id="endBar" hidden>
+      <span id="endTxt">Match terminé.</span>
+      <span class="row"><a class="btn" href="#stats">Voir les stats</a><a class="btn" href="#rapport">Rapport</a><button class="btn" type="button" data-reopen="1">Rouvrir le tagging</button></span>
+    </div>
+    <div class="pausebar" id="pauseBar" hidden>
+      <span id="pauseTxt">Tagging en pause</span>
+      <button class="btn primary" type="button" data-resume="1">Reprendre</button>
+    </div>
+    <div id="fams" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="panel">
+      <h2 style="font-size:20px">Derniers tags</h2>
+      <ul class="recent" id="recent"></ul>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="v-stats" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="chips" id="statScope" role="group" aria-label="Étendue"></div>
+    <div class="chips" id="statPeriods" role="group" aria-label="Période"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="panel">
+      <h2 style="font-size:20px">Par joueur</h2>
+      <div style="overflow-x:auto"><table class="st" id="statTable"></table></div>
+      <p class="hint" id="statHint"></p>
+    </div>
+  </section>
+
+  <!-- VIDEO -->
+  <section id="v-video" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="chips" role="group" aria-label="Mode">
+      <button type="button" class="chip" data-vmode="tag" id="vmTag">Taguer</button>
+      <button type="button" class="chip" data-vmode="edit" id="vmEdit">Calage et montage</button>
+    </div>
+    <div class="vgrid" id="vgrid">
+      <div class="vleft" style="display:flex;flex-direction:column;gap:12px">
+        <div class="panel">
+          <div class="novid" id="novid">
+            <p style="margin:0 0 10px">Choisis le fichier vidéo du match sur cet ordinateur. Il reste sur ta machine, rien n'est envoyé.</p>
+            <label class="btn primary" for="fileVid" style="display:inline-flex;align-items:center">Charger la vidéo</label>
+          </div>
+          <div class="vdiag" id="vidDiag" role="status" hidden></div>
+          <div class="vstage" id="vStage">
+            <video id="vid" controls playsinline preload="metadata" hidden></video>
+            <div class="hud" id="vHud" aria-live="polite">
+              <div class="hudtop">
+                <button type="button" class="hudmic" id="hudMic" aria-pressed="false">Micro</button>
+                <span class="hudbuf" id="hudBuf"></span>
+                <button type="button" class="hudexit" id="hudExit">Quitter le plein écran</button>
+              </div>
+              <div class="hudheard" id="hudHeard"></div>
+              <ul class="hudlist" id="hudList"></ul>
+            </div>
+          </div>
+          <input type="file" id="fileVid" accept="video/*,.mp4,.m4v,.mov,.mts,.m2ts,.mkv,.avi,.webm" style="position:absolute;left:-9999px">
+          <div class="row" id="vidBar" hidden>
+            <label class="btn small" for="fileVid" style="display:inline-flex;align-items:center">Changer de vidéo</label>
+            <button class="btn small" type="button" data-seek="-5">−5 s</button>
+            <button class="btn small" type="button" data-seek="-1">−1 s</button>
+            <button class="btn small" type="button" data-seek="1">+1 s</button>
+            <button class="btn small" type="button" data-seek="5">+5 s</button>
+            <span class="hint" id="vidName"></span>
+            <button class="btn small primary" type="button" id="btnResumeV" hidden></button>
+            <button class="btn small" type="button" id="btnFullV">Grand écran</button>
+          </div>
+        </div>
+        <div class="panel" id="vCalPanel">
+          <h2 style="font-size:20px">Calage sur la vidéo</h2>
+          <p class="hint" id="calHelp"></p>
+          <ul class="recent" id="calList"></ul>
+        </div>
+      </div>
+      <div class="panel vtag" id="vTagPanel">
+        <div class="voice" id="voiceBox">
+          <button type="button" class="micbtn" id="vMic" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+            <span id="vMicTxt">Taguer à la voix</span>
+          </button>
+          <div class="heard" id="vHeard" aria-live="polite"></div>
+          <p class="hint" id="vMicHint">Exemples : « 10 passe décisive », « 7 trois points raté », « interception 5 », « deux points encaissés ». Une phrase non reconnue devient une note vocale sur la vidéo. Dis « annule » pour retirer le dernier tag.</p>
+        </div>
+        <div class="chips" id="vperiods" role="group" aria-label="Période"></div>
+        <div class="chips" id="vplayers" role="group" aria-label="Joueur"></div>
+        <div id="vfams" class="vfams"></div>
+        <div class="row" style="justify-content:space-between">
+          <span class="hint" id="vbuf" aria-live="polite"></span>
+          <button class="btn small" type="button" id="vUndo">Annuler le dernier tag</button>
+        </div>
+        <ul class="recent" id="vrecent"></ul>
+        <details class="keys">
+          <summary>Raccourcis clavier</summary>
+          <p class="hint"><kbd>Espace</kbd> lecture / pause · <kbd>←</kbd> <kbd>→</kbd> 2 s (avec <kbd>Maj</kbd> : 10 s) · tape le <b>numéro</b> du joueur puis la <b>lettre</b> de l'action · <kbd>Échap</kbd> enlève le joueur · <kbd>Retour arrière</kbd> annule le dernier tag · <kbd>²</kbd> allume ou coupe le micro · <kbd>Entrée</kbd> grand écran. Les lettres sont affichées sur chaque bouton.</p>
+        </details>
+      </div>
+      <div class="panel" id="vClipPanel">
+        <div class="row">
+          <h2 style="font-size:20px;flex:1">Clips <span id="clipCount" class="hint"></span></h2>
+          <button class="btn primary small" type="button" id="btnPlayAll">Lire la sélection</button>
+          <button class="btn small" type="button" id="btnStop">Arrêter</button>
+        </div>
+        <div class="row">
+          <select id="fWhat" aria-label="Filtrer par action"></select>
+          <select id="fPlayer" aria-label="Filtrer par joueur"></select>
+          <select id="fPeriod" aria-label="Filtrer par période"></select>
+        </div>
+        <ul class="clips" id="clips"></ul>
+        <div class="row">
+          <button class="btn small" type="button" data-exp="csv">Liste des clips (CSV)</button>
+          <button class="btn small" type="button" data-exp="ffmpeg">Montage ffmpeg</button>
+          <button class="btn small" type="button" data-exp="json">Sauvegarde du match</button>
+          <label class="btn small" for="fileImp" style="display:inline-flex;align-items:center">Importer un match</label>
+          <input type="file" id="fileImp" accept=".json,application/json" style="position:absolute;left:-9999px">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RAPPORT -->
+  <section id="v-rapport" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="row" id="rTopBar" style="justify-content:space-between">
+      <div class="chips" role="group" aria-label="Partie du rapport">
+        <button type="button" class="chip" data-rview="team" id="rvTeam">Fiche équipe</button>
+        <button type="button" class="chip" data-rview="players" id="rvPlayers">Fiches joueurs</button>
+      </div>
+      <div class="row">
+        <button class="btn primary" type="button" id="rDlTeam">Télécharger la fiche équipe</button>
+        <button class="btn" type="button" id="rDlPlayers">Télécharger les fiches joueurs</button>
+      </div>
+    </div>
+    <div id="rScout" hidden style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel">
+        <div class="rhead">
+          <div><h2 id="sTitle" style="font-size:28px"></h2><p class="hint" id="sSub"></p></div>
+          <button class="btn primary" type="button" id="sDl">Télécharger le rapport de scouting</button>
+        </div>
+      </div>
+      <div class="rcols">
+        <div class="panel"><h2 style="font-size:20px">Leur attaque</h2><p class="hint">Combien de fois chaque situation, et ce qu'elle leur rapporte. L'issue vient du tag Panier ou Échec qui suit, dans les 30 secondes.</p><div style="overflow-x:auto"><table class="st" id="sAtt"></table></div></div>
+        <div class="panel"><h2 style="font-size:20px">Leur défense</h2><p class="hint">Leurs défenses, et ce que l'attaque adverse en face a obtenu contre elles.</p><div style="overflow-x:auto"><table class="st" id="sDef"></table></div></div>
+      </div>
+      <div class="panel">
+        <h2 style="font-size:20px">Joueurs à surveiller</h2>
+        <div id="sPlayers" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:20px">Leurs plays · planche</h2><button class="btn primary small" type="button" id="sAddPlay">Nouveau schéma</button></div>
+        <p class="hint">Dessine un système étape par étape sur le demi-terrain. « Étape suivante » avance tout seul les joueurs au bout de leurs flèches, et « Animer » rejoue le schéma.</p>
+        <div id="sPlays" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+      <div class="panel">
+        <h2 style="font-size:20px">3 clés du match</h2>
+        <div id="sKeys" class="rpoints"></div>
+      </div>
+      <div class="panel" id="sNotesPanel">
+        <h2 style="font-size:20px">Notes vocales</h2>
+        <ul class="recent" id="sNotes"></ul>
+      </div>
+    </div>
+    <div id="rTeam" style="display:flex;flex-direction:column;gap:12px">
+      <div class="panel">
+        <div class="rhead">
+          <div><h2 id="rTitle" style="font-size:28px"></h2><p class="hint" id="rSub"></p></div>
+          <div class="rscore">
+            <label class="f">Nous<input type="number" min="0" id="rUs" inputmode="numeric"></label>
+            <span>–</span>
+            <label class="f">Eux<input type="number" min="0" id="rThem" inputmode="numeric"></label>
+          </div>
+        </div>
+      </div>
+      <div class="tiles" id="rTiles"></div>
+      <p class="hint" id="rLegend"></p>
+      <div class="panel">
+        <h2 style="font-size:20px">Le match par quart-temps</h2>
+        <div style="overflow-x:auto"><table class="st rq" id="rQuarters"></table></div>
+      </div>
+      <div class="rcols">
+        <div class="panel"><h2 style="font-size:20px;color:var(--ok)">3 points positifs</h2><div id="rPos" class="rpoints"></div></div>
+        <div class="panel"><h2 style="font-size:20px;color:var(--bad)">3 points à corriger</h2><div id="rNeg" class="rpoints"></div></div>
+      </div>
+      <div class="panel">
+        <h2 style="font-size:20px">Focus prochain match</h2>
+        <textarea id="rFocus" rows="3" data-rpath="focus" placeholder="Une ou deux priorités pour le prochain match"></textarea>
+      </div>
+    </div>
+    <div id="rPlayers" hidden style="display:flex;flex-direction:column;gap:12px">
+      <p class="hint">Une fiche par joueur tagué dans ce match, à remettre en privé. La colonne Saison cumule tous les matchs de l'effectif.</p>
+      <div id="rPlList" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+  </section>
+
+  <!-- REGLAGES -->
+  <section id="v-reglages" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div class="panel">
+      <h2 style="font-size:20px">Mode d'emploi</h2>
+      <ol class="steps">
+        <li><b>Avant le match</b> : ouvre cette page tant que tu as du réseau, crée le match. Une fois la page chargée, le tagging fonctionne sans connexion.</li>
+        <li><b>Sur le banc</b> : appuie sur <b>Top synchro</b> à l'entre-deux, puis à chaque fois que la caméra redémarre (reprise de quart-temps si elle a été coupée). Touche le numéro du joueur puis l'action, juste après qu'elle se termine.</li>
+        <li><b>Quarts-temps</b> : à la fin de chaque quart, appuie sur <b>Fin du QT</b> ; la période passe toute seule à la suivante. À la reprise, appuie sur <b>Début du QT</b> : c'est aussi le top synchro. À la fin, <b>Fin du match</b> ferme le tagging du banc.</li>
+        <li><b>Clips décalés</b> : si les clips sont bons au début puis se décalent, lis un clip de la partie décalée, arrête la vidéo à l'instant réel de l'action et touche <b>Caler</b> sur ce clip. Tous les tags suivants se replacent. Fais-le une fois par endroit où la caméra a été coupée.</li>
+        <li><b>Erreur de période</b> : dans Vidéo › Calage et montage, ouvre Modifier sur le premier tag mal classé, change sa période, puis « Passer aussi les tags suivants ».</li>
+        <li><b>Si tu es dérangé</b> : appuie sur <b>Pause</b> pour bloquer les boutons. Le chrono continue, comme la caméra, donc les tags restent alignés. Pour taguer une vidéo déjà filmée, utilise plutôt l'onglet Vidéo.</li>
+        <li><b>Scouting ou tagging après coup</b> : dans Vidéo, charge le fichier et tague sous le lecteur. Chaque tag prend l'instant de la vidéo, aucun calage n'est nécessaire, et ta position est retenue pour reprendre plus tard.</li>
+        <li><b>À la mi-temps ou à la fin</b> : l'onglet Stats donne les quatre piliers, par joueur et par quart-temps, sans attendre la vidéo.</li>
+        <li><b>Après le match</b> : dans Vidéo, charge le fichier, place la vidéo sur l'instant du top synchro et appuie sur <b>Caler ici</b>. Tous les tags se placent sur la vidéo.</li>
+        <li><b>Montage</b> : depuis Stats, touche un chiffre pour ouvrir les clips correspondants, ou filtre par action, joueur ou période, puis <b>Lire la sélection</b> pour enchaîner les clips, ou exporte la liste pour ffmpeg.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:20px">Boutons de tag</h2>
+      <p class="hint">Une ligne par bouton : Pilier | Libellé | secondes avant | secondes après | code. Les secondes fixent la durée du clip autour de l'instant du tag. Le code alimente les stats : PD, PB, RO, RD, RC, LF+, LF-, 2+, 2-, 3+, 3-, STOP, INT, E1, E2, E3, FC (faute commise), FE (faute évitable, comptée aussi comme faute commise), FPR (faute provoquée). Un bouton sans code donne un clip mais ne compte pas dans les stats.</p>
+      <textarea id="cfgText" rows="16" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn primary" type="button" id="cfgSave">Enregistrer les boutons</button>
+        <button class="btn" type="button" id="cfgReset">Remettre la liste par défaut</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:20px">Boutons de scouting</h2>
+      <p class="hint">Utilisés pour les matchs de type Scouting. Même format : Famille | Libellé | secondes avant | secondes après | code. L'ordre des familles compte : 1re = leur attaque, 2e = leur défense, 3e = joueurs, 4e = issue (codes OK pour un panier, KO pour un échec).</p>
+      <textarea id="scoutText" rows="14" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn primary" type="button" id="scoutSave">Enregistrer les boutons de scouting</button>
+        <button class="btn" type="button" id="scoutReset">Remettre la liste par défaut</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:20px">Paliers des 4 piliers</h2>
+      <p class="hint">Utilisés par le Rapport pour colorer chaque indicateur : rouge sous le Minimum, orange au Minimum, vert à l'Objectif, or au niveau Élite. Pour les points encaissés, plus c'est bas, mieux c'est.</p>
+      <div style="overflow-x:auto"><table class="st" id="tgTable"></table></div>
+      <div class="row">
+        <button class="btn primary" type="button" id="tgSave">Enregistrer les paliers</button>
+        <button class="btn" type="button" id="tgReset">Remettre les paliers proposés</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:20px">Effectifs</h2>
+      <p class="hint">Un effectif par équipe que tu suis (club, sélection…). Un joueur par ligne : le numéro, puis le nom ou le prénom. Chaque match est rattaché à un effectif, ce qui permet le suivi individuel sur plusieurs matchs dans Stats.</p>
+      <div class="row">
+        <label class="f" style="flex:1 1 200px">Effectif
+          <select id="selTeam"></select>
+        </label>
+        <label class="f" style="flex:1 1 200px">Nom de l'effectif
+          <input type="text" id="teamName" autocomplete="off">
+        </label>
+      </div>
+      <label class="f">Joueurs
+        <textarea id="teamPlayers" rows="12" spellcheck="false" placeholder="4 Prénom&#10;5 Prénom"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn primary" type="button" id="teamSave">Enregistrer l'effectif</button>
+        <button class="btn" type="button" id="teamNew">Nouvel effectif</button>
+        <button class="btn danger" type="button" id="teamDel">Supprimer cet effectif</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:20px">Sauvegarde complète</h2>
+      <p class="hint">Tous tes matchs, effectifs, boutons et paliers dans un seul fichier. Sert de copie de sécurité, et à passer sur un autre appareil ou dans une autre version de l'application.</p>
+      <div class="row">
+        <button class="btn primary" type="button" id="fullExp">Exporter toutes mes données</button>
+        <label class="btn" for="fullImp" style="display:inline-flex;align-items:center">Importer une sauvegarde complète</label>
+        <input type="file" id="fullImp" accept=".json,application/json" style="position:absolute;left:-9999px">
+      </div>
+    </div>
+    <div class="panel">
+      <h2 style="font-size:20px">Match sélectionné</h2>
+      <div class="row">
+        <label class="f" style="flex:1 1 240px">Nom
+          <input type="text" id="mName" autocomplete="off">
+        </label>
+        <label class="f" style="flex:1 1 180px">Type
+          <select id="mType"><option value="own">Match de mon équipe</option><option value="scout">Scouting d'un adversaire</option></select>
+        </label>
+        <label class="f" style="flex:1 1 180px">Effectif
+          <select id="mTeam"></select>
+        </label>
+        <button class="btn" type="button" id="mRename" style="align-self:flex-end">Renommer</button>
+        <button class="btn danger" type="button" id="mDelete" style="align-self:flex-end">Supprimer ce match</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden><span id="toastTxt"></span><button type="button" id="toastBtn" hidden>Annuler</button></div>
+
+<div class="player" id="rPlayer" hidden>
+  <div class="pbox" role="dialog" aria-modal="true" aria-labelledby="rpTitle">
+    <div class="row">
+      <h2 id="rpTitle" style="font-size:22px;flex:1"></h2>
+      <span class="hint" id="rpCount"></span>
+      <button class="btn small" type="button" id="rpPrev">Clip précédent</button>
+      <button class="btn small" type="button" id="rpReplay">Revoir</button>
+      <button class="btn small" type="button" id="rpNext">Clip suivant</button>
+      <button class="btn small primary" type="button" id="rpClose">Retour au rapport</button>
+    </div>
+    <div id="rpSlot" class="rpstage"><canvas id="rpCanvas" aria-label="Zone de dessin"></canvas></div>
+    <div class="row rpdraw">
+      <button class="btn small" type="button" id="rpDraw" aria-pressed="false">Dessiner</button>
+      <div class="row" id="rpDrawTools" hidden>
+        <div class="chips" role="group" aria-label="Outil">
+          <button type="button" class="chip" data-tool="arrow" aria-pressed="true">Déplacement ➝</button>
+          <button type="button" class="chip" data-tool="pass" aria-pressed="false">Passe - - ➝</button>
+          <button type="button" class="chip" data-tool="dribble" aria-pressed="false">Dribble ∿➝</button>
+          <button type="button" class="chip" data-tool="screen" aria-pressed="false">Écran ⊣</button>
+          <button type="button" class="chip" data-tool="circle" aria-pressed="false">Cercle ◯</button>
+          <button type="button" class="chip" data-tool="free" aria-pressed="false">Crayon</button>
+        </div>
+        <div class="chips" role="group" aria-label="Couleur">
+          <button type="button" class="chip swatch" data-dcolor="#ffd43b" aria-pressed="true" aria-label="Jaune" style="--sw:#ffd43b"></button>
+          <button type="button" class="chip swatch" data-dcolor="#ff4d4f" aria-pressed="false" aria-label="Rouge" style="--sw:#ff4d4f"></button>
+          <button type="button" class="chip swatch" data-dcolor="#4dabf7" aria-pressed="false" aria-label="Bleu" style="--sw:#4dabf7"></button>
+          <button type="button" class="chip swatch" data-dcolor="#ffffff" aria-pressed="false" aria-label="Blanc" style="--sw:#ffffff"></button>
+        </div>
+        <button class="btn small" type="button" id="rpUndoShape">Annuler le trait</button>
+        <button class="btn small danger" type="button" id="rpClearShapes">Tout effacer</button>
+      </div>
+      <button class="btn small" type="button" id="rpFull" style="margin-left:auto">Plein écran</button>
+    </div>
+    <div class="row rpctl">
+      <div class="chips" role="group" aria-label="Vitesse de lecture" id="rpSpeeds">
+        <button type="button" class="chip" data-speed="1">Normal</button>
+        <button type="button" class="chip" data-speed="0.75">×0,75</button>
+        <button type="button" class="chip" data-speed="0.5">Ralenti ×0,5</button>
+        <button type="button" class="chip" data-speed="0.25">Très lent ×0,25</button>
+      </div>
+      <button class="btn small" type="button" id="rpSlowAgain">Revoir au ralenti</button>
+      <button class="btn small" type="button" data-step="-1" aria-label="Image précédente">◀ Image</button>
+      <button class="btn small" type="button" id="rpPlay">Pause</button>
+      <button class="btn small" type="button" data-step="1" aria-label="Image suivante">Image ▶</button>
+      <label class="rpfreeze"><input type="checkbox" id="rpFreeze"> Arrêt sur image au moment clé</label>
+    </div>
+    <p id="rpClip" class="rpclip"></p>
+    <p class="hint" style="margin:0"><kbd>Espace</kbd> lecture / pause · <kbd>←</kbd> <kbd>→</kbd> image par image · <kbd>R</kbd> revoir au ralenti · <kbd>D</kbd> dessiner · <kbd>Échap</kbd> retour au rapport</p>
+  </div>
+</div>
+<div class="modal" id="modal" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h2 id="modalTitle" style="font-size:22px"></h2>
+    <p class="hint" id="modalHelp" style="white-space:pre-wrap"></p>
+    <textarea id="modalText" rows="12" readonly></textarea>
+    <div class="row">
+      <button class="btn primary" type="button" id="modalDl">Télécharger le fichier</button>
+      <button class="btn" type="button" id="modalCopy">Copier</button>
+      <button class="btn ghost" type="button" id="modalClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const LS_KEY = "tagmatch.v1";
+const DEFAULT_BUTTONS = [
+  "1 · Ballon | Passe décisive | 8 | 3 | PD",
+  "1 · Ballon | Perte de balle | 8 | 3 | PB",
+  "2 · Rebond | Rebond offensif | 6 | 4 | RO",
+  "2 · Rebond | Rebond défensif | 6 | 4 | RD",
+  "2 · Rebond | Rebond concédé | 6 | 4 | RC",
+  "3 · Adresse | LF réussi | 5 | 2 | LF+",
+  "3 · Adresse | LF raté | 5 | 2 | LF-",
+  "3 · Adresse | 2 pts réussi | 8 | 3 | 2+",
+  "3 · Adresse | 2 pts raté | 8 | 3 | 2-",
+  "3 · Adresse | 3 pts réussi | 8 | 3 | 3+",
+  "3 · Adresse | 3 pts raté | 8 | 3 | 3-",
+  "4 · Mur défensif | Stop défensif | 14 | 3 | STOP",
+  "4 · Mur défensif | Interception | 6 | 4 | INT",
+  "4 · Mur défensif | 2 pts encaissés | 14 | 3 | E2",
+  "4 · Mur défensif | 3 pts encaissés | 14 | 3 | E3",
+  "4 · Mur défensif | LF encaissé | 5 | 2 | E1",
+  "3 · Adresse | Faute provoquée | 8 | 3 | FPR",
+  "4 · Mur défensif | Faute commise | 8 | 3 | FC",
+  "4 · Mur défensif | Faute évitable | 10 | 3 | FE"
+].join("\n");
+const DEFAULT_SCOUT = [
+  "Leur attaque | Transition / jeu rapide | 8 | 3",
+  "Leur attaque | Pick & roll axe | 12 | 3",
+  "Leur attaque | Pick & roll latéral | 12 | 3",
+  "Leur attaque | Système annoncé | 14 | 3",
+  "Leur attaque | Isolation | 10 | 3",
+  "Leur attaque | Jeu poste bas | 10 | 3",
+  "Leur attaque | Remise en jeu fond | 8 | 3",
+  "Leur attaque | Remise en jeu côté | 8 | 3",
+  "Leur attaque | Attaque de zone | 14 | 3",
+  "Leur défense | Homme à homme | 14 | 3",
+  "Leur défense | Zone 2-3 | 14 | 3",
+  "Leur défense | Zone 1-3-1 | 14 | 3",
+  "Leur défense | Press tout terrain | 10 | 3",
+  "Leur défense | Changement sur écran | 8 | 3",
+  "Leur défense | Trap sur pick & roll | 8 | 3",
+  "Joueurs | Tir extérieur | 8 | 3",
+  "Joueurs | Pénétration | 8 | 3",
+  "Joueurs | Poste bas | 8 | 3",
+  "Joueurs | Créateur / passeur | 8 | 3",
+  "Joueurs | Faiblesse défensive | 8 | 3",
+  "Issue | Panier | 4 | 2 | OK",
+  "Issue | Échec | 4 | 2 | KO"
+].join("\n");
+const DEFAULT_ROSTER = "4,5,6,7,8,9,10,11,12,13,14,15";
+const PERIODS = ["QT1","QT2","QT3","QT4","Prol."];
+
+let S = { matches:{}, cur:null, cfg:{ updated:0, text:DEFAULT_BUTTONS, roster:DEFAULT_ROSTER } };
+let localOK = true, db = null, uid = null, downloads = null, cloud = "none";
+const dirty = new Set(); let flushing = false;
+let lastQChange = null, vNextPlayer = "", nextPlayer = "", editId = null, videoName = "", Q = [], qi = -1;
+const F = { what:"", p:"", q:"" };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad2 = n => String(n).padStart(2, "0");
+function fmt(sec){ if (sec == null || isNaN(sec)) return "--:--"; sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60; return (h ? h + ":" + pad2(m) : m) + ":" + pad2(s); }
+
+/* ---------- stockage ---------- */
+function loadLocal(){ try { const r = localStorage.getItem(LS_KEY); if (r) { const d = JSON.parse(r); if (d && d.matches) S = Object.assign(S, d); } } catch (e) { localOK = false; } }
+function saveLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S)); localOK = true; } catch (e) { localOK = false; } }
+function cur(){ return S.cur && S.matches[S.cur] && !S.matches[S.cur].deleted ? S.matches[S.cur] : null; }
+function liveMatches(){ return Object.values(S.matches).filter(m => !m.deleted).sort((a,b) => (b.created||0) - (a.created||0)); }
+function touch(m){ m.updated = Date.now(); saveLocal(); if (!m.demo) { dirty.add(m.id); scheduleFlush(); } renderStatus(); }
+function touchCfg(){ S.cfg.updated = Date.now(); saveLocal(); dirty.add("_config"); scheduleFlush(); renderStatus(); }
+
+function seedDemo(){
+  const base = Date.now() - 5400e3, id = "exemple";
+  const mk = (dt, cat, label, k, p, pre, post, extra) => Object.assign({ id:newId(), t:base + dt*1000, q:"QT1", cat, label, k, p:p||"", n:"", pre, post }, extra||{});
+  const A = "1 · Ballon", B = "2 · Rebond", C = "3 · Adresse", D = "4 · Mur défensif";
+  S.matches[id] = { id, demo:true, name:"Match exemple (à supprimer)", created:base, updated:base, period:"QT1", tags:[
+    mk(0,"Synchro","Top synchro QT1","","",3,5,{sync:1}),
+    mk(24,A,"Passe décisive","PD","7",8,3), mk(25,C,"2 pts réussi","2+","10",8,3),
+    mk(58,D,"Stop défensif","STOP","",14,3), mk(60,B,"Rebond défensif","RD","12",6,4),
+    mk(95,A,"Perte de balle","PB","5",8,3), mk(121,D,"2 pts encaissés","E2","",14,3),
+    mk(150,C,"3 pts raté","3-","7",8,3), mk(153,B,"Rebond offensif","RO","12",6,4),
+    mk(158,C,"2 pts réussi","2+","12",8,3), mk(190,D,"Interception","INT","5",6,4),
+    mk(215,A,"Passe décisive","PD","5",8,3), mk(216,C,"3 pts réussi","3+","7",8,3),
+    mk(250,B,"Rebond concédé","RC","",6,4), mk(256,D,"LF encaissé","E1","",5,2),
+    mk(290,C,"LF réussi","LF+","10",5,2), mk(296,C,"LF raté","LF-","10",5,2)
+  ]};
+  S.cur = id;
+}
+
+/* ---------- synchronisation entre appareils ---------- */
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({code:"unavailable"}), ms))]); }
+const STANDALONE = !(window.claude && typeof window.claude.use === "function");
+function saveFileLocal(name, data){
+  const type = /\.html$/.test(name) ? "text/html" : /\.csv$/.test(name) ? "text/csv" : /\.json$/.test(name) ? "application/json" : "text/plain";
+  const url = URL.createObjectURL(new Blob([data], { type:type + ";charset=utf-8" })), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function saveFile(name, data, okMsg){
+  if (downloads) { try { await downloads.save({ filename:name, data }); toast(okMsg || "Fichier enregistré."); return true; } catch (e) { if (e && e.code === "declined") return true; } }
+  if (STANDALONE) { saveFileLocal(name, data); toast(okMsg || "Fichier enregistré."); return true; }
+  return false;
+}
+async function initCloud(){
+  try {
+    if (STANDALONE) { initVoice(webSpeech()); return; }
+    const [u, d, dl, dc] = await Promise.all([window.claude.use("user"), window.claude.use("db"), window.claude.use("downloads"), window.claude.use("dictation")]);
+    downloads = dl || null; initVoice(dc);
+    if (u && d) { const id = await u.id(); if (id) { uid = id; db = d; await pullAll(); } }
+  } catch (e) { if (db) cloud = "wait"; }
+  renderStatus();
+}
+async function pullAll(){
+  cloud = "sync"; renderStatus();
+  const snap = await withTimeout(db.collection("data/users/" + uid).get(), 10000);
+  const seen = new Set();
+  snap.docs.forEach(doc => {
+    const data = doc.data(); if (!data) return; seen.add(doc.id);
+    if (doc.id === "_config") {
+      if ((data.updated||0) > (S.cfg.updated||0)) S.cfg = clone(data);
+      else if ((S.cfg.updated||0) > (data.updated||0)) dirty.add("_config");
+      return;
+    }
+    const loc = S.matches[doc.id];
+    if (!loc || (data.updated||0) > (loc.updated||0)) S.matches[doc.id] = clone(data);
+    else if ((loc.updated||0) > (data.updated||0)) dirty.add(doc.id);
+  });
+  Object.values(S.matches).forEach(m => { if (!m.demo && !seen.has(m.id)) dirty.add(m.id); });
+  if (!seen.has("_config") && S.cfg.updated) dirty.add("_config");
+  const c = cur();
+  if (!c || c.demo) { const real = liveMatches().filter(m => !m.demo); if (real.length) S.cur = real[0].id; }
+  saveLocal(); cloud = "ok"; renderAll(); flush();
+}
+let flushTimer = null;
+function scheduleFlush(){ if (!db) return; clearTimeout(flushTimer); flushTimer = setTimeout(flush, 2500); }
+async function flush(){
+  if (!db || flushing || !dirty.size) return;
+  flushing = true; cloud = "sync"; renderStatus();
+  try {
+    for (const id of Array.from(dirty)) {
+      const body = id === "_config" ? S.cfg : S.matches[id];
+      if (!body) { dirty.delete(id); continue; }
+      const stamp = body.updated;
+      await withTimeout(db.collection("data/users/" + uid).doc(id).set(clone(body)), 15000);
+      const now = id === "_config" ? S.cfg : S.matches[id];
+      if (now && now.updated === stamp) dirty.delete(id);
+    }
+    cloud = "ok";
+  } catch (e) { cloud = "wait"; }
+  flushing = false; renderStatus();
+  if (dirty.size && cloud === "ok") scheduleFlush();
+}
+window.addEventListener("online", () => flush());
+setInterval(() => { if (dirty.size && !flushing) flush(); }, 30000);
+
+function renderStatus(){
+  const el = $("status"); let cls = "ok", txt = "Enregistré sur cet appareil";
+  if (!localOK && !db) { cls = "bad"; txt = "Stockage indisponible : fais une sauvegarde du match avant de fermer"; }
+  else if (db && cloud === "ok" && !dirty.size) txt = "Enregistré et synchronisé entre tes appareils";
+  else if (db && cloud === "sync") { cls = "warn"; txt = "Synchronisation…"; }
+  else if (db && (cloud === "wait" || dirty.size)) { cls = "warn"; txt = "Enregistré sur cet appareil, envoi dès que le réseau revient"; }
+  el.className = "status " + cls; $("statusTxt").textContent = txt;
+}
+
+/* ---------- configuration des boutons ---------- */
+function buttons(){
+  const mm = S.cur && S.matches[S.cur], src = mm && mm.scout ? (S.cfg.scoutText || DEFAULT_SCOUT) : (S.cfg.text || DEFAULT_BUTTONS);
+  return String(src).split("\n").map(l => l.split("|").map(x => x.trim())).filter(a => a.length >= 2 && a[0] && a[1])
+    .map(a => ({ cat:a[0], label:a[1], pre:isFinite(parseFloat(a[2])) ? parseFloat(a[2]) : 8, post:isFinite(parseFloat(a[3])) ? parseFloat(a[3]) : 3, k:(a[4] || "").toUpperCase() }));
+}
+function catClass(cat){ if (/^syn/i.test(cat)) return "c-sync"; const fams = [...new Set(buttons().map(b => b.cat))], i = fams.indexOf(cat); return i < 0 ? "c-div" : ["c-att","c-def","c-ind","c-div"][i % 4]; }
+function teams(){ if (!Array.isArray(S.cfg.teams) || !S.cfg.teams.length) S.cfg.teams = [{ id:"t1", name:"Mon équipe", players:String(S.cfg.roster || DEFAULT_ROSTER).split(/[,;\s]+/).filter(Boolean).join("\n") }]; return S.cfg.teams; }
+function teamOf(m){ const t = teams(); return (m && t.find(x => x.id === m.team)) || t[0]; }
+function roster(m){ return String(teamOf(m || cur()).players || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => { const x = l.match(/^#?\s*(\S+)\s*(.*)$/); return { n:x[1], name:x[2].trim() }; }); }
+function pname(m, n){ const r = roster(m).find(x => x.n === n); return "n° " + n + (r && r.name ? " " + r.name : ""); }
+
+/* ---------- tags ---------- */
+function anchors(m){ return m.tags.filter(t => t.a && t.v != null).sort((a,b) => a.t - b.t); }
+function vtime(m, tag, an){
+  if (tag.src === "v") return tag.v;
+  an = an || anchors(m); if (!an.length) return null;
+  let ref = an[0]; for (const a of an) { if (a.t <= tag.t) ref = a; else break; }
+  return ref.v + (tag.t - ref.t) / 1000;
+}
+function wallFromVideo(m, v){
+  const an = anchors(m).sort((a,b) => a.v - b.v);
+  if (!an.length) return (m.tags.length ? Math.min.apply(null, m.tags.map(t => t.t)) : m.created) + v*1000;
+  let ref = an[0]; for (const a of an) { if (a.v <= v) ref = a; else break; }
+  return ref.t + (v - ref.v) * 1000;
+}
+function clockNow(m){ return Date.now() - (m.pauseMs || 0); }
+function setPause(m, on){
+  if (on && !m.pausedAt) m.pausedAt = Date.now();
+  if (!on && m.pausedAt) delete m.pausedAt;
+  touch(m); renderBanc(); tickClock();
+}
+function addTag(m, o){
+  const tag = Object.assign({ id:newId(), t:clockNow(m), q:m.period || "QT1", cat:"Divers", label:"", p:"", n:"", pre:8, post:3 }, o);
+  m.tags.push(tag); touch(m); return tag;
+}
+function removeTag(m, id){ m.tags = m.tags.filter(t => t.id !== id); touch(m); }
+
+/* ---------- rendu ---------- */
+function renderMatchSelect(){
+  const list = liveMatches();
+  $("selMatch").innerHTML = list.map(m => `<option value="${esc(m.id)}"${m.id === S.cur ? " selected" : ""}>${m.scout ? "Scouting · " : ""}${esc(m.name)} · ${new Date(m.created).toLocaleDateString("fr-FR")}</option>`).join("") || `<option value="">Aucun match</option>`;
+  $("newTeam").innerHTML = teams().map(x => opt(x.id, x.name, teamOf(cur()).id)).join("");
+}
+function renderBanc(){
+  const m = cur();
+  $("periods").innerHTML = PERIODS.map(p => `<button type="button" class="chip" data-period="${p}" aria-pressed="${m && m.period === p}">${p}</button>`).join("");
+  $("players").innerHTML = `<button type="button" class="chip" data-player="" aria-pressed="${nextPlayer === ""}">Équipe</button>` +
+    roster().map(r => { const f = m ? m.tags.filter(t => t.p === r.n && (t.k === "FC" || t.k === "FE")).length : 0;
+      return `<button type="button" class="chip" data-player="${esc(r.n)}" aria-pressed="${nextPlayer === r.n}">${esc(r.n)}${r.name ? ` <small>${esc(r.name)}</small>` : ""}${f ? ` <span class="fbadge${f >= 4 ? " hot" : ""}" title="${f} faute(s)">${f}F</span>` : ""}</button>`; }).join("");
+  const fams = []; buttons().forEach((b, i) => { let f = fams.find(x => x.cat === b.cat); if (!f) { f = { cat:b.cat, items:[] }; fams.push(f); } f.items.push(Object.assign({ i }, b)); });
+  const padsHTML = (attr, keys) => fams.map(f => `<div class="fam ${catClass(f.cat)}"><h3>${esc(f.cat)}</h3><div class="pads">` +
+    f.items.map(b => `<button type="button" class="pad" ${attr}="${b.i}"><span>${esc(b.label)}</span>${keys && KEYS[b.i] ? `<kbd>${KEYS[b.i].toUpperCase()}</kbd>` : ""}</button>`).join("") + `</div></div>`).join("");
+  $("fams").innerHTML = padsHTML("data-pad");
+  const paused = !!(m && m.pausedAt), ended = !!(m && m.ended), between = !!(m && m.between && !ended);
+  $("fams").classList.toggle("paused", paused || ended); $("pauseBar").hidden = !paused || ended;
+  $("endBar").hidden = !ended; $("btnPhase").hidden = ended; $("btnEnd").hidden = ended;
+  if (ended) $("endTxt").textContent = "Match terminé à " + new Date(m.ended).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) + ". Le tagging du banc est fermé.";
+  if (m) {
+    $("btnPhase").textContent = (between ? "Début " : "Fin ") + phaseName(m.period || "QT1"); $("btnPhase").classList.toggle("go", between);
+    $("phaseBar").hidden = !between; $("phaseGo").textContent = "Début " + phaseName(m.period || "QT1");
+    const prevQ = PERIODS[Math.max(0, PERIODS.indexOf(m.period) - 1)], lastQ4 = m.period === "Prol." && m.afterQ4;
+    $("phaseTxt").textContent = lastQ4 ? "Fin du QT4. S'il y a prolongation, appuie sur Début de la prolongation à la reprise ; sinon, Fin du match." : "Pause entre quarts-temps. Appuie sur « Début " + phaseName(m.period) + " » au moment de la reprise : c'est aussi le top synchro.";
+    $("phaseEnd").hidden = !lastQ4;
+  }
+  $("btnPause").textContent = paused ? "Reprendre" : "Pause"; $("btnPause").setAttribute("aria-pressed", String(paused));
+  $("vperiods").innerHTML = $("periods").innerHTML;
+  $("vplayers").innerHTML = `<button type="button" class="chip" data-vplayer="" aria-pressed="${vNextPlayer === ""}">Équipe</button>` +
+    roster().map(r => `<button type="button" class="chip" data-vplayer="${esc(r.n)}" aria-pressed="${vNextPlayer === r.n}">${esc(r.n)}${r.name ? ` <small>${esc(r.name)}</small>` : ""}</button>`).join("");
+  $("vfams").innerHTML = padsHTML("data-vpad", true);
+  renderVRecent();
+  renderRecent();
+}
+const KEYS = "azertyuiopqsdfghjklmwxcvbn";
+function renderVRecent(){
+  const m = cur(), el = $("vrecent"); if (!m) { el.innerHTML = ""; return; }
+  const last = m.tags.filter(t => !t.sync).slice(-5).reverse();
+  el.innerHTML = last.map(t => { const v = vtime(m, t); return `<li><time>${v == null ? "" : fmt(v)}</time><span class="pill ${catClass(t.cat)}">${esc(t.q)}</span><span>${esc(t.label)}${t.p ? " · " + esc(pname(m, t.p)) : ""}</span></li>`; }).join("") || `<li class="hint">Aucun tag pour l'instant.</li>`;
+}
+function renderRecent(){
+  const m = cur(); if (!m) { $("recent").innerHTML = ""; $("count").textContent = ""; return; }
+  const n = m.tags.filter(t => !t.sync).length;
+  $("count").textContent = n + (n > 1 ? " tags" : " tag");
+  const t0 = m.tags.length ? Math.min.apply(null, m.tags.map(t => t.t)) : 0;
+  const last = m.tags.slice(-6).reverse();
+  $("recent").innerHTML = last.map(t => `<li><time>${t.src === "v" ? "▶ " + fmt(t.v) : fmt((t.t - t0) / 1000)}</time><span class="pill ${catClass(t.cat)}">${esc(t.q)}</span><span>${esc(t.label)}${t.p ? " · n° " + esc(t.p) : ""}</span></li>`).join("") || `<li class="hint">Aucun tag pour l'instant.</li>`;
+}
+function tickClock(){
+  const m = cur(); let txt = "--:--";
+  if (m) { const now = clockNow(m), s = m.tags.filter(t => t.sync && !t.mark).sort((a,b) => b.t - a.t)[0]; if (s && now - s.t < 3 * 3600e3) txt = fmt((now - s.t) / 1000); }
+  $("clock").textContent = txt;
+  if (m && m.pausedAt) $("pauseTxt").textContent = "Boutons bloqués depuis " + fmt((Date.now() - m.pausedAt) / 1000) + ". Le chrono continue, comme la caméra : les tags restent alignés sur la vidéo.";
+}
+function opt(v, label, sel){ return `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(label)}</option>`; }
+function filtered(m){
+  const an = anchors(m);
+  return m.tags.filter(t => !t.sync).filter(t => {
+    if (F.what) { const [k, v] = [F.what[0], F.what.slice(2)]; if (k === "c" && t.cat !== v) return false; if (k === "l" && t.label !== v) return false; if (k === "k" && !v.split(",").includes(t.k)) return false; }
+    if (F.p === "-" ? t.p : (F.p && t.p !== F.p)) return false;
+    if (F.q && t.q !== F.q) return false;
+    return true;
+  }).map(t => { const v = vtime(m, t, an); return { tag:t, v, s:v == null ? null : Math.max(0, v - t.pre), e:v == null ? null : v + t.post }; })
+    .sort((a,b) => (a.v != null && b.v != null) ? a.v - b.v : a.tag.t - b.tag.t);
+}
+function renderVideo(){
+  const m = cur(); if (!m) return;
+  const tags = m.tags.filter(t => !t.sync);
+  const cats = [...new Set(tags.map(t => t.cat))], labels = [...new Set(tags.map(t => t.label))];
+  $("fWhat").innerHTML = opt("", "Toutes les actions", F.what) + cats.map(c => opt("c:" + c, "Pilier : " + c, F.what)).join("") + labels.map(l => opt("l:" + l, l, F.what)).join("") + (F.what[0] === "k" ? opt(F.what, "Depuis les stats : " + F.what.slice(2), F.what) : "");
+  $("fPlayer").innerHTML = opt("", "Tous les joueurs", F.p) + opt("-", "Sans numéro", F.p) + [...new Set(tags.map(t => t.p).filter(Boolean))].sort((a,b) => a - b).map(p => opt(p, pname(m, p), F.p)).join("");
+  $("fPeriod").innerHTML = opt("", "Tout le match", F.q) + [...new Set(tags.map(t => t.q))].map(q => opt(q, q, F.q)).join("");
+  const bts = buttons();
+  renderResume();
+  // calage
+  const syncs = m.tags.filter(t => t.sync).sort((a,b) => a.t - b.t), an = anchors(m);
+  $("calHelp").textContent = an.length
+    ? an.length + (an.length > 1 ? " points de calage posés." : " point de calage posé.") + " Si les clips se décalent à partir d'un moment (caméra coupée, pause, mi-temps), lis un clip de ce moment, arrête la vidéo à l'instant où l'action se termine et touche « Caler » sur ce clip : tous les tags suivants se replacent."
+    : (syncs.length ? "Place la vidéo sur l'instant exact où tu as appuyé sur Top synchro (entre-deux, coup de sifflet), puis appuie sur Caler ici."
+      : "Aucun top synchro dans ce match. Arrête la vidéo sur une action taguée et touche « Caler » sur son clip.");
+  const calTags = m.tags.filter(t => !t.sync && t.a && t.src !== "v").sort((a, b) => a.t - b.t);
+  $("calList").innerHTML = calTags.map(t => `<li><span class="pill ${catClass(t.cat)}">${esc(t.q)}</span><span>${esc(t.label)}${t.p ? " · n° " + esc(t.p) : ""}</span><span style="color:var(--ok);font-weight:600">calé à ${fmt(t.v)}</span><button class="btn small" type="button" data-uncal="${t.id}">Retirer</button></li>`).join("") + syncs.map(t => `<li><span class="pill c-sync">${esc(t.q)}</span><span>${esc(t.label)} · ${new Date(t.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</span>` +
+    (t.a ? `<span style="color:var(--ok);font-weight:600">calé à ${fmt(t.v)}</span><button class="btn small" type="button" data-uncal="${t.id}">Retirer</button>` : "") +
+    `<button class="btn small${t.a ? "" : " primary"}" type="button" data-cal="${t.id}">Caler ici</button><button class="btn small ghost danger" type="button" data-del="${t.id}">Supprimer</button></li>`).join("");
+  // clips
+  const list = filtered(m), ready = list.filter(c => c.v != null);
+  const dur = ready.reduce((a,c) => a + (c.e - c.s), 0);
+  $("clipCount").textContent = list.length + (list.length > 1 ? " clips" : " clip") + (ready.length ? " · " + fmt(dur) : "");
+  const players = roster().map(r => r.n);
+  $("clips").innerHTML = list.map(c => { const t = c.tag;
+    let h = `<li data-row="${t.id}"${Q[qi] && Q[qi].tag.id === t.id ? ' class="on"' : ""}><div class="cl"><time>${c.v == null ? "" : fmt(c.s)}</time>` +
+      (c.v == null ? `<span class="nocal">non calé</span>` : "") +
+      `<span class="pill ${catClass(t.cat)}">${esc(t.q)}</span><span>${esc(t.label)}</span>${t.p ? `<span class="who">${esc(pname(m, t.p))}</span>` : ""}<span class="note">${esc(t.n)}</span>` +
+      `<span class="sp"><button class="btn small" type="button" data-play="${t.id}"${c.v == null ? " disabled" : ""}>Lire</button>${t.src !== "v" ? `<button class="btn small" type="button" data-cal="${t.id}" title="Poser ce tag sur l'instant affiché de la vidéo">${t.a ? "Recaler" : "Caler"}</button>` : ""}<button class="btn small ghost" type="button" data-edit="${t.id}">Modifier</button></span></div>`;
+    if (editId === t.id) {
+      h += `<div class="edit">` +
+        `<label class="f">Action<select data-f="label">${[...new Set(bts.map(b => b.label).concat([t.label]))].map(l => opt(l, l, t.label)).join("")}</select></label>` +
+        `<label class="f">Période<select data-f="q">${PERIODS.map(q => opt(q, q, t.q)).join("")}</select></label>` +
+        `<label class="f">Joueur<select data-f="p">${opt("", "Équipe", t.p)}${[...new Set(players.concat(t.p ? [t.p] : []))].map(n => opt(n, pname(m, n), t.p)).join("")}</select></label>` +
+        (lastQChange && lastQChange.id === t.id ? (() => { const n = m.tags.filter(x => x !== t && x.t >= t.t && x.q === lastQChange.from).length; return n ? `<button class="btn small primary" type="button" data-qfrom="${t.id}">Passer aussi les ${n} tags suivants de ${lastQChange.from} en ${lastQChange.to}</button>` : ""; })() : "") +
+        `<label class="f">Avant (s)<input type="number" min="0" step="1" data-f="pre" value="${t.pre}"></label>` +
+        `<label class="f">Après (s)<input type="number" min="0" step="1" data-f="post" value="${t.post}"></label>` +
+        `<label class="f" style="flex:1 1 160px">Note<input type="text" data-f="n" value="${esc(t.n)}"></label>` +
+        `<button class="btn small" type="button" data-cal="${t.id}">Caler sur l'instant affiché</button>` +
+        (t.a ? `<button class="btn small" type="button" data-uncal="${t.id}">Retirer le calage</button>` : "") +
+        `<button class="btn small danger" type="button" data-del="${t.id}">Supprimer</button></div>`;
+    }
+    return h + "</li>"; }).join("") || `<li class="hint">Aucun clip ne correspond à ces filtres.</li>`;
+}
+let statQ = "", statAll = false;
+function renderStats(){
+  const m = cur(); if (!m) { $("tiles").innerHTML = ""; $("statTable").innerHTML = ""; return; }
+  if (m.scout) { $("statScope").innerHTML = ""; $("statPeriods").innerHTML = ""; $("statTable").innerHTML = ""; $("statHint").textContent = ""; $("tiles").innerHTML = `<div class="panel"><p style="margin:0">Ce match est un <b>scouting</b> : ses chiffres (leurs systèmes, leurs défenses, leurs joueurs) sont dans l'onglet <a href="#rapport">Rapport</a>.</p></div>`; return; }
+  const team = teamOf(m), src = statAll && !m.demo ? liveMatches().filter(x => !x.demo && teamOf(x).id === team.id) : [m];
+  const all = [].concat.apply([], src.map(x => x.tags)).filter(t => !t.sync), periods = [...new Set(all.map(t => t.q))];
+  if (statQ && !periods.includes(statQ)) statQ = "";
+  $("statScope").innerHTML = `<button type="button" class="chip" data-scope="0" aria-pressed="${!statAll}">Ce match</button><button type="button" class="chip" data-scope="1" aria-pressed="${statAll}">Tous les matchs · ${esc(team.name)}</button>`;
+  $("statHint").textContent = statAll ? "Cumul de " + src.length + (src.length > 1 ? " matchs" : " match") + " de l'effectif " + team.name + ". Un joueur est suivi par son numéro : garde le même numéro d'un match à l'autre. Ces chiffres comptent uniquement ce qui a été tagué." : "Ces chiffres comptent uniquement ce qui a été tagué. Touche un chiffre pour voir les clips correspondants dans Vidéo.";
+  $("statPeriods").innerHTML = `<button type="button" class="chip" data-statq="" aria-pressed="${statQ === ""}">Toutes périodes</button>` + periods.map(q => `<button type="button" class="chip" data-statq="${esc(q)}" aria-pressed="${statQ === q}">${esc(q)}</button>`).join("");
+  const rows = {}, get = p => rows[p] || (rows[p] = {});
+  all.filter(t => t.k && (!statQ || t.q === statQ)).forEach(t => { const r = get(t.p || ""), T = get("*"); r[t.k] = (r[t.k]||0) + 1; T[t.k] = (T[t.k]||0) + 1; });
+  const n = (r, k) => r[k] || 0, T = get("*");
+  const pct = (a, b) => (a + b) ? Math.round(100 * a / (a + b)) + " %" : "–";
+  const pts = r => n(r,"LF+") + 2*n(r,"2+") + 3*n(r,"3+");
+  const ratio = r => n(r,"PB") ? (n(r,"PD") / n(r,"PB")).toFixed(1).replace(".", ",") : (n(r,"PD") ? n(r,"PD") + " / 0" : "–");
+  const enc = n(T,"E1") + 2*n(T,"E2") + 3*n(T,"E3");
+  const fams = [...new Set(buttons().map(b => b.cat))], cc = i => ["c-att","c-def","c-ind","c-div"][i % 4];
+  $("tiles").innerHTML =
+    `<div class="tile ${cc(0)}"><h3>${esc(fams[0] || "Ballon")}</h3><div class="big">${ratio(T)}</div><div class="sub">${n(T,"PD")} passes décisives · ${n(T,"PB")} pertes de balle</div></div>` +
+    `<div class="tile ${cc(1)}"><h3>${esc(fams[1] || "Rebond")}</h3><div class="big">${n(T,"RO") + n(T,"RD")}</div><div class="sub">${n(T,"RO")} offensifs · ${n(T,"RD")} défensifs · ${n(T,"RC")} concédés</div></div>` +
+    `<div class="tile ${cc(2)}"><h3>${esc(fams[2] || "Adresse")}</h3><div class="big">${pts(T)} pts</div><div class="sub">LF ${n(T,"LF+")}/${n(T,"LF+") + n(T,"LF-")} (${pct(n(T,"LF+"), n(T,"LF-"))}) · 2 pts ${n(T,"2+")}/${n(T,"2+") + n(T,"2-")} (${pct(n(T,"2+"), n(T,"2-"))}) · 3 pts ${n(T,"3+")}/${n(T,"3+") + n(T,"3-")} (${pct(n(T,"3+"), n(T,"3-"))}) · ${n(T,"FPR")} fautes provoquées</div></div>` +
+    `<div class="tile ${cc(3)}"><h3>${esc(fams[3] || "Mur défensif")}</h3><div class="big">${enc} pts</div><div class="sub">encaissés · ${n(T,"STOP") + n(T,"INT")} stops défensifs, dont ${n(T,"INT")} interceptions · ${n(T,"E2") + n(T,"E3")} paniers encaissés · ${n(T,"FC") + n(T,"FE")} fautes commises, dont ${n(T,"FE")} évitables</div></div>`;
+  const keys = Object.keys(rows).filter(k => k !== "*" && k !== "").sort((a,b) => a - b); if (rows[""]) keys.push(""); keys.push("*");
+  const cell = (p, codes, txt, count) => count && !statAll ? `<td><button type="button" class="lnk" data-go="${codes}" data-gop="${esc(p)}">${txt}</button></td>` : `<td>${txt}</td>`;
+  const shot = (p, r, a, b) => cell(p, a + "," + b, n(r,a) + "/" + (n(r,a) + n(r,b)), n(r,a) + n(r,b));
+  $("statTable").innerHTML = `<thead><tr><th>Joueur</th><th>PD</th><th>PB</th><th>PD/PB</th><th>RO</th><th>RD</th><th>INT</th><th>LF</th><th>2 pts</th><th>3 pts</th><th>Pts</th><th>F prov.</th><th>F comm.</th><th>dont évit.</th></tr></thead><tbody>` +
+    keys.map(p => { const r = rows[p]; return `<tr${p === "*" ? ' class="tot"' : ""}><td>${p === "*" ? "Total" : p === "" ? "Sans n°" : esc(pname(m, p))}</td>` +
+      cell(p,"PD",n(r,"PD"),n(r,"PD")) + cell(p,"PB",n(r,"PB"),n(r,"PB")) + `<td>${ratio(r)}</td>` + cell(p,"RO",n(r,"RO"),n(r,"RO")) + cell(p,"RD",n(r,"RD"),n(r,"RD")) + cell(p,"INT",n(r,"INT"),n(r,"INT")) +
+      shot(p,r,"LF+","LF-") + shot(p,r,"2+","2-") + shot(p,r,"3+","3-") + `<td>${pts(r)}</td>` + cell(p,"FPR",n(r,"FPR"),n(r,"FPR")) + cell(p,"FC,FE",n(r,"FC") + n(r,"FE"),n(r,"FC") + n(r,"FE")) + cell(p,"FE",n(r,"FE"),n(r,"FE")) + `</tr>`; }).join("") + `</tbody>`;
+}
+let teamSel = null;
+function renderSettings(){
+  $("cfgText").value = S.cfg.text || DEFAULT_BUTTONS; $("scoutText").value = S.cfg.scoutText || DEFAULT_SCOUT;
+  { const mm = cur(); $("mType").value = mm && mm.scout ? "scout" : "own"; }
+  const m = cur(), ts = teams(); $("mName").value = m ? m.name : "";
+  if (!ts.find(t => t.id === teamSel)) teamSel = teamOf(m).id;
+  const t = ts.find(x => x.id === teamSel);
+  $("selTeam").innerHTML = ts.map(x => opt(x.id, x.name, teamSel)).join("");
+  $("teamName").value = t.name; $("teamPlayers").value = t.players || "";
+  $("mTeam").innerHTML = ts.map(x => opt(x.id, x.name, teamOf(m).id)).join("");
+  renderTargets();
+}
+function renderAll(){ if (!cur()) { const l = liveMatches(); S.cur = l.length ? l[0].id : null; } renderMatchSelect(); renderBanc(); renderStats(); renderVideo(); renderReport(); renderSettings(); renderStatus(); }
+
+/* ---------- navigation ---------- */
+let vmode = "tag";
+function applyVMode(){
+  const tag = vmode === "tag";
+  $("vTagPanel").hidden = !tag; $("vClipPanel").hidden = tag; $("vCalPanel").hidden = tag;
+  $("vgrid").classList.toggle("tagmode", tag);
+  $("vmTag").setAttribute("aria-pressed", String(tag)); $("vmEdit").setAttribute("aria-pressed", String(!tag));
+}
+function route(){
+  const h = (location.hash || "#banc").slice(1), tab = ["banc","stats","video","rapport","reglages"].includes(h) ? h : "banc";
+  ["banc","stats","video","rapport","reglages"].forEach(t => { $("v-" + t).hidden = t !== tab; });
+  document.querySelectorAll(".tabs a").forEach(a => { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  document.body.classList.toggle("vt", tab === "video");
+  if (tab === "stats") renderStats(); if (tab === "video") { applyVMode(); renderVideo(); } if (tab === "rapport") renderReport(); if (tab === "reglages") renderSettings();
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- toast ---------- */
+let toastTimer = null, toastUndo = null;
+function toast(txt, undo){ $("toastTxt").textContent = txt; toastUndo = undo || null; $("toastBtn").hidden = !undo; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").hidden = true; }, undo ? 5000 : 3000); }
+$("toastBtn").addEventListener("click", () => { if (toastUndo) toastUndo(); $("toast").hidden = true; });
+
+/* ---------- actions banc ---------- */
+let wake = null;
+function keepAwake(){ try { if (!wake && navigator.wakeLock) navigator.wakeLock.request("screen").then(w => { wake = w; w.addEventListener("release", () => { wake = null; }); }).catch(() => {}); } catch (e) {} }
+function needMatch(){ const m = cur(); if (!m) { toast("Crée d'abord un match."); $("newForm").hidden = false; $("newName").focus(); } return m; }
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("button"); if (!el) return;
+  const d = el.dataset;
+  if (d.period !== undefined) { const m = needMatch(); if (!m) return; m.period = d.period; touch(m); renderBanc(); return; }
+  if (d.qfrom !== undefined) {
+    const m = cur(), t = m.tags.find(x => x.id === d.qfrom), ch = lastQChange; if (!t || !ch || ch.id !== t.id) return;
+    let n = 0; m.tags.forEach(x => { if (x !== t && x.t >= t.t && x.q === ch.from) { x.q = ch.to; n++; } });
+    lastQChange = null; touch(m); renderVideo(); renderBanc(); toast(n + (n > 1 ? " tags suivants passés en " : " tag suivant passé en ") + ch.to + "."); return;
+  }
+  if (d.player !== undefined) { nextPlayer = nextPlayer === d.player ? "" : d.player; renderBanc(); return; }
+  if (d.resume !== undefined) { const m = cur(); if (m) { setPause(m, false); toast("Tagging repris."); } return; }
+  if (d.vplayer !== undefined) { vNextPlayer = vNextPlayer === d.vplayer ? "" : d.vplayer; vbuf = ""; showBuf(); renderBanc(); el.blur(); return; }
+  if (d.vmode !== undefined) { vmode = d.vmode; applyVMode(); renderVideo(); return; }
+  if (d.vpad !== undefined) { vTag(+d.vpad); el.blur(); return; }
+  if (d.pad !== undefined) {
+    const m = needMatch(); if (!m) return;
+    if (m.ended) { toast("Match terminé : touche « Rouvrir le tagging » pour continuer."); return; }
+    if (m.pausedAt) { toast("Tagging en pause : appuie sur Reprendre d'abord."); return; }
+    keepAwake();
+    const b = buttons()[+d.pad]; if (!b) return;
+    const tag = addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p:nextPlayer });
+    try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+    el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 250);
+    const had = nextPlayer; nextPlayer = "";
+    if (had) renderBanc(); else renderRecent();
+    toast(b.label + (tag.p ? " · n° " + tag.p : "") + " · " + tag.q, () => { removeTag(m, tag.id); renderRecent(); });
+    return;
+  }
+  if (d.scope !== undefined) { statAll = d.scope === "1"; renderStats(); return; }
+  if (d.statq !== undefined) { statQ = d.statq; renderStats(); return; }
+  if (d.go !== undefined) { F.what = "k:" + d.go; F.p = d.gop === "*" ? "" : (d.gop === "" ? "-" : d.gop); F.q = statQ; editId = null; location.hash = "#video"; renderVideo(); return; }
+  if (d.seek !== undefined) { const v = $("vid"); v.currentTime = Math.max(0, v.currentTime + (+d.seek)); return; }
+  if (d.play !== undefined) { const m = cur(); const c = filtered(m).find(x => x.tag.id === d.play); if (c) playClips([c]); return; }
+  if (d.edit !== undefined) { editId = editId === d.edit ? null : d.edit; renderVideo(); return; }
+  if (d.cal !== undefined) {
+    const m = cur(), t = m.tags.find(x => x.id === d.cal), v = $("vid");
+    if (!v.src) { toast("Charge d'abord la vidéo du match."); return; }
+    if (t.src === "v") { t.v = v.currentTime; t.t = wallFromVideo(m, t.v); } else { t.a = 1; t.v = Math.round(v.currentTime * 100) / 100; }
+    touch(m); renderVideo(); toast("Calé à " + fmt(v.currentTime) + ". Les clips sont replacés."); return;
+  }
+  if (d.uncal !== undefined) { const m = cur(), t = m.tags.find(x => x.id === d.uncal); delete t.a; if (t.src !== "v") delete t.v; touch(m); renderVideo(); return; }
+  if (d.del !== undefined) {
+    if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Confirmer la suppression"; setTimeout(() => { if (el.isConnected) { el.dataset.sure = ""; el.textContent = "Supprimer"; } }, 3000); return; }
+    const m = cur(); removeTag(m, d.del); editId = null; renderVideo(); renderRecent(); return;
+  }
+  if (d.exp !== undefined) { doExport(d.exp); return; }
+});
+function phaseName(q){ return q === "Prol." ? "de la prolongation" : "du " + q; }
+function phaseStep(){
+  const m = needMatch(); if (!m || m.ended) return; keepAwake();
+  if (m.pausedAt) setPause(m, false);
+  if (m.between) {
+    m.between = false; delete m.afterQ4;
+    addTag(m, { cat:"Synchro", label:"Top synchro " + m.period, sync:1, pre:3, post:5 });
+    try { if (navigator.vibrate) navigator.vibrate([30,40,30]); } catch (e) {}
+    renderBanc(); tickClock(); toast("Début " + phaseName(m.period) + " · top synchro enregistré"); return;
+  }
+  const q = m.period || "QT1", i = PERIODS.indexOf(q);
+  addTag(m, { cat:"Synchro", label:"Fin " + q, sync:1, mark:1, pre:3, post:3 });
+  m.between = true; if (q === "QT4") m.afterQ4 = true;
+  m.period = PERIODS[Math.min(PERIODS.length - 1, i + 1)];
+  touch(m); renderBanc(); toast("Fin " + phaseName(q) + " enregistrée. Prochain : " + m.period + ".");
+}
+function endMatch(btn){
+  const m = needMatch(); if (!m || m.ended) return;
+  if (btn && btn.dataset.sure !== "1") { btn.dataset.sure = "1"; const old = btn.textContent; btn.textContent = "Confirmer la fin du match"; setTimeout(() => { if (btn.isConnected) { btn.dataset.sure = ""; btn.textContent = old; } }, 3500); return; }
+  if (btn) btn.dataset.sure = "";
+  if (m.pausedAt) delete m.pausedAt;
+  addTag(m, { cat:"Synchro", label:"Fin du match", sync:1, mark:1, pre:3, post:3 });
+  m.ended = Date.now(); m.between = false; delete m.afterQ4; touch(m);
+  try { if (wake) { wake.release(); wake = null; } } catch (e) {}
+  renderBanc(); toast("Match terminé. Les stats et le rapport sont prêts.");
+}
+$("btnPhase").addEventListener("click", phaseStep);
+$("btnEnd").addEventListener("click", e => endMatch(e.currentTarget));
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const m = cur(); if (!m) return;
+  if (b.dataset.phasego) phaseStep();
+  else if (b.dataset.endgo) endMatch(b);
+  else if (b.dataset.reopen) { delete m.ended; touch(m); renderBanc(); toast("Tagging du banc rouvert."); }
+});
+$("btnPause").addEventListener("click", () => { const m = needMatch(); if (!m) return; const on = !m.pausedAt; setPause(m, on); toast(on ? "Boutons bloqués. Le chrono continue avec la caméra." : "Tagging repris."); });
+$("btnSync").addEventListener("click", () => { const m = needMatch(); if (!m) return; if (m.ended) { toast("Match terminé : touche « Rouvrir le tagging » pour continuer."); return; } if (m.between) { phaseStep(); return; } if (m.pausedAt) setPause(m, false); keepAwake(); const tag = addTag(m, { cat:"Synchro", label:"Top synchro " + m.period, sync:1, pre:3, post:5 }); try { if (navigator.vibrate) navigator.vibrate([30,40,30]); } catch (e) {} renderRecent(); tickClock(); toast("Top synchro " + m.period + " enregistré", () => { removeTag(m, tag.id); renderRecent(); }); });
+$("btnUndo").addEventListener("click", () => { const m = cur(); if (!m || !m.tags.length) return; const last = m.tags[m.tags.length - 1]; removeTag(m, last.id); renderRecent(); toast("Supprimé : " + last.label, () => { m.tags.push(last); touch(m); renderRecent(); }); });
+$("selMatch").addEventListener("change", e => { savePos(true); S.cur = e.target.value || null; saveLocal(); editId = null; stopQueue(); renderAll(); });
+$("btnNew").addEventListener("click", () => { $("newForm").hidden = false; $("newName").focus(); });
+$("newCancel").addEventListener("click", () => { $("newForm").hidden = true; });
+$("newForm").addEventListener("submit", e => {
+  e.preventDefault(); const name = $("newName").value.trim() || "Match du " + new Date().toLocaleDateString("fr-FR");
+  const id = newId(); S.matches[id] = { id, name, team:$("newTeam").value, scout:$("newType").value === "scout", created:Date.now(), updated:Date.now(), period:"QT1", tags:[] }; S.cur = id;
+  touch(S.matches[id]); $("newName").value = ""; $("newForm").hidden = true; location.hash = "#banc"; renderAll(); toast("Match créé. Appuie sur Top synchro à l'entre-deux.");
+});
+
+/* ---------- tagging vidéo ---------- */
+function vTag(i){
+  const m = needMatch(); if (!m) return; const v = $("vid");
+  if (!v.src) { toast("Charge d'abord la vidéo."); return; }
+  const b = buttons()[i]; if (!b) return;
+  const vt = Math.round(v.currentTime * 100) / 100;
+  const tag = addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p:vNextPlayer, src:"v", v:vt, t:wallFromVideo(m, vt) });
+  const el = document.querySelector('[data-vpad="' + i + '"]'); if (el) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 250); }
+  vNextPlayer = ""; vbuf = ""; showBuf(); renderBanc(); renderVideo();
+  toast(b.label + (tag.p ? " · n° " + tag.p : "") + " · " + fmt(vt), () => { removeTag(m, tag.id); renderBanc(); renderVideo(); });
+}
+function vUndo(){
+  const m = cur(); if (!m) return; const last = m.tags.filter(t => !t.sync).slice(-1)[0]; if (!last) return;
+  removeTag(m, last.id); renderBanc(); renderVideo();
+  toast("Supprimé : " + last.label, () => { m.tags.push(last); touch(m); renderBanc(); renderVideo(); });
+}
+$("vUndo").addEventListener("click", vUndo);
+let vbuf = "", vbufTimer = null;
+function showBuf(){ $("vbuf").textContent = vNextPlayer ? "Joueur : " + pname(cur(), vNextPlayer) + " · choisis l'action" : (vbuf ? "Numéro : " + vbuf + "…" : ""); }
+document.addEventListener("keydown", e => {
+  if ($("v-video").hidden || vmode !== "tag" || !$("modal").hidden) return;
+  const tg = e.target, tn = tg && tg.tagName;
+  if (tn === "INPUT" || tn === "SELECT" || tn === "TEXTAREA" || (tg && tg.isContentEditable)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const v = $("vid"), onVideo = tg === v;
+  if (e.code === "Space") { if (onVideo) return; e.preventDefault(); if (v.src) { if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); } return; }
+  if (e.code === "ArrowLeft" || e.code === "ArrowRight") { if (onVideo) return; e.preventDefault(); if (v.src) v.currentTime = Math.max(0, v.currentTime + (e.code === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 2)); return; }
+  if (e.code === "Enter" || e.code === "NumpadEnter") { if (tg && tg.tagName === "BUTTON") return; e.preventDefault(); fsVideo(); return; }
+  if (e.code === "Backquote" || e.key === "²") { e.preventDefault(); if (dict && !$("vMic").hidden) $("vMic").click(); return; }
+  if (e.code === "Escape") { vNextPlayer = ""; vbuf = ""; showBuf(); renderBanc(); return; }
+  if (e.code === "Backspace") { e.preventDefault(); vUndo(); return; }
+  const dm = e.code.match(/^(?:Digit|Numpad)(\d)$/);
+  if (dm) {
+    e.preventDefault(); vbuf = (vbuf + dm[1]).slice(-2);
+    const nums = roster().map(r => r.n);
+    if (nums.includes(vbuf)) vNextPlayer = vbuf;
+    else if (nums.includes(dm[1]) && !nums.some(n => n.startsWith(vbuf))) { vbuf = dm[1]; vNextPlayer = vbuf; }
+    else if (!nums.length) vNextPlayer = vbuf;
+    clearTimeout(vbufTimer); vbufTimer = setTimeout(() => { vbuf = ""; showBuf(); }, 1500);
+    showBuf(); renderBanc(); return;
+  }
+  const k = (e.key || "").toLowerCase();
+  if (k.length === 1) { const i = KEYS.indexOf(k); if (i >= 0 && buttons()[i]) { e.preventDefault(); vTag(i); } }
+});
+
+/* ---------- tagging à la voix ---------- */
+const NUMW = { zero:0, un:1, une:1, deux:2, trois:3, quatre:4, cinq:5, six:6, sept:7, huit:8, neuf:9, dix:10, onze:11, douze:12, treize:13, quatorze:14, quinze:15, seize:16, "dix-sept":17, "dix-huit":18, "dix-neuf":19, vingt:20 };
+const SYN = {
+  PD:["passe decisive","passe dec","assist","caviar","pd"], PB:["perte de balle","perte","balle perdue","pb","turnover"],
+  RO:["rebond offensif","rebond off","ro"], RD:["rebond defensif","rebond def","rd"], RC:["rebond concede","rebond adverse","rebond offensif adverse"],
+  "LF+":["lancer franc reussi","lancer reussi","lf reussi","lf+"], "LF-":["lancer franc rate","lancer rate","lf rate","lf-"],
+  "2+":["2 point reussi","2 pt reussi","panier reussi","2+"], "2-":["2 point rate","2 pt rate","2-"],
+  "3+":["3 point reussi","3 pt reussi","3+"], "3-":["3 point rate","3 pt rate","3-"],
+  STOP:["stop defensif","stop"], INT:["interception","intercepte"],
+  FPR:["faute provoquee","faute subie","provoque faute","provoque la faute","obtient faute"], FC:["faute commise","faute personnelle","faute"], FE:["faute evitable","faute bete","faute inutile","faute idiote"],
+  E1:["lancer franc encaisse","lancer encaisse","lf encaisse"], E2:["2 point encaisse","panier encaisse","2 pt encaisse"], E3:["3 point encaisse","3 pt encaisse"]
+};
+function normWords(t){
+  t = String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/n°/g, " numero ").replace(/[^a-z0-9+\-\s]/g, " ").replace(/-/g, " ");
+  t = t.replace(/\bdix (sept|huit|neuf)\b/g, (_, x) => String(10 + NUMW[x]));
+  return t.split(/\s+/).filter(Boolean).map(w => {
+    if (NUMW[w] !== undefined) return String(NUMW[w]);
+    if (/^(reussie?s?|marquee?s?|rentree?s?|dedans|reussit)$/.test(w)) return "reussi";
+    if (/^(rates?|ratee?s?|manquee?s?|loupee?s?|rate)$/.test(w)) return "rate";
+    if (/^(encaissee?s?|pris|prise)$/.test(w)) return "encaisse";
+    if (/^(defensi(f|fs|ve|ves))$/.test(w)) return "defensif";
+    if (/^(offensi(f|fs|ve|ves))$/.test(w)) return "offensif";
+    if (/^(points?|pts?)$/.test(w)) return "point";
+    if (/^(lancers?|lf)$/.test(w)) return w === "lf" ? "lf" : "lancer";
+    if (/^(francs?)$/.test(w)) return "franc";
+    if (w.length > 4 && w.endsWith("s")) return w.slice(0, -1);
+    return w;
+  });
+}
+function phraseHit(words, used, phrase){
+  const p = normWords(phrase); if (!p.length) return null;
+  const idx = []; let from = 0;
+  for (const w of p) { let k = -1; for (let i = from; i < words.length; i++) if (!used[i] && words[i] === w) { k = i; break; } if (k < 0) return null; idx.push(k); from = k + 1; }
+  return idx;
+}
+function parseVoice(text){
+  const out = [], bts = buttons(), nums = roster().map(r => r.n);
+  const segs = String(text).split(/[,.;!?]| puis | et | ensuite /i).map(x => x.trim()).filter(Boolean);
+  for (const seg of segs) {
+    const words = normWords(seg); if (!words.length) continue;
+    if (words.length <= 2 && /^(annule|annuler|efface|supprime)$/.test(words[0])) { out.push({ undo:true }); continue; }
+    const used = words.map(() => false); let best = null;
+    bts.forEach((b, i) => {
+      const phrases = [b.label].concat(SYN[b.k] || []);
+      phrases.forEach(ph => { const idx = phraseHit(words, used, ph); if (idx && (!best || idx.length > best.idx.length)) best = { i, idx }; });
+    });
+    if (best) best.idx.forEach(k => used[k] = true);
+    let p = "";
+    for (let k = 0; k < words.length; k++) if (!used[k] && /^\d{1,2}$/.test(words[k])) { if (!nums.length || nums.includes(words[k])) { p = words[k]; used[k] = true; break; } }
+    out.push(best ? { i:best.i, p, text:seg } : { note:true, p, text:seg });
+  }
+  return out;
+}
+function webSpeech(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return null;
+  let rec = null, act = false, want = false, lastErr = null; const hP = [], hF = [], hS = [];
+  const emit = (arr, v) => arr.forEach(f => { try { f(v); } catch (e) {} });
+  function make(lang){
+    rec = new SR(); rec.lang = lang; rec.continuous = true; rec.interimResults = true;
+    rec.onstart = () => { act = true; emit(hS, { state:"listening" }); };
+    rec.onresult = e => { for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) { emit(hP, { text:"" }); emit(hF, { text:" " + r[0].transcript.trim() }); } else emit(hP, { text:r[0].transcript }); } };
+    rec.onerror = e => { lastErr = e.error; if (e.error === "not-allowed" || e.error === "service-not-allowed") want = false; };
+    rec.onend = () => { if (want) { try { rec.start(); return; } catch (x) {} } act = false; emit(hS, { state:"idle", reason:lastErr === "not-allowed" || lastErr === "service-not-allowed" ? "not_granted" : (lastErr && lastErr !== "no-speech" && lastErr !== "aborted" ? "upstream_error" : "stopped") }); };
+  }
+  return {
+    start(o){ want = true; lastErr = null; make(!o || !o.language || o.language === "fr" ? "fr-FR" : o.language); emit(hS, { state:"starting" }); try { rec.start(); } catch (e) { return Promise.reject({ code:"upstream_error" }); } return Promise.resolve(); },
+    stop(){ want = false; try { if (rec) rec.stop(); } catch (e) {} return Promise.resolve(); },
+    active(){ return act || want; },
+    onPartial(f){ hP.push(f); return () => {}; }, onFinal(f){ hF.push(f); return () => {}; }, onState(f){ hS.push(f); return () => {}; }
+  };
+}
+let dict = null, phraseV = null;
+function initVoice(dc){
+  dict = dc || null;
+  if (!dict) { $("vMic").hidden = true; $("vMicHint").textContent = STANDALONE ? "La reconnaissance vocale n'est pas disponible dans ce navigateur. Essaie Chrome ou Edge sur ordinateur, ou Safari sur iPad." : "Le tagging à la voix fonctionne dans Chrome ou Edge sur ordinateur, ou dans l'application Claude pour ordinateur. Il n'est pas disponible ici (Safari, iPad, téléphone)."; return; }
+  $("vMic").hidden = false;
+  dict.onState(({ state, reason }) => {
+    const on = state !== "idle";
+    $("vMic").setAttribute("aria-pressed", String(on));
+    $("vMicTxt").textContent = state === "starting" ? "Ouverture du micro…" : on ? "J'écoute · touche pour arrêter" : "Taguer à la voix";
+    if (state === "idle" && reason && !["stopped","viewer_stopped"].includes(reason)) voiceMsg(reason);
+  });
+  dict.onPartial(({ text }) => {
+    if (text && phraseV == null) { const v = $("vid"); phraseV = v.src ? v.currentTime : null; }
+    if (text) $("vHeard").innerHTML = `<span class="partial">${esc(text)}</span>`;
+  });
+  dict.onFinal(({ text }) => { const v = $("vid"); const at = phraseV != null ? phraseV : (v.src ? Math.max(0, v.currentTime - 1.5) : null); phraseV = null; applyVoice(text.trim(), at); });
+}
+function voiceMsg(code){
+  const M = { not_granted:"Micro refusé : autorise la dictée dans le menu Autorisations de la page, ou vérifie le micro du navigateur.", dismissed:"La demande d'accès au micro a été fermée. Touche à nouveau le bouton pour réessayer.", hidden:"Dictée arrêtée car la page a été cachée. Touche le bouton pour reprendre.", time_limit:"Dictée arrêtée après 60 minutes. Touche le bouton pour continuer.", unavailable:"La dictée n'est pas disponible pour ce compte ou cette langue.", rate_limited:"Trop de dictées en même temps. Réessaie dans un instant." };
+  $("vHeard").innerHTML = `<span class="nov">${esc(M[code] || "Le micro ou le service de dictée a eu un problème. Réessaie.")}</span>`;
+  if (code === "unavailable") $("vMic").hidden = true;
+}
+$("vMic").addEventListener("click", () => {
+  if (!dict) return;
+  if (dict.active()) { dict.stop().catch(() => {}); return; }
+  if (!$("vid").src) { toast("Charge d'abord la vidéo."); return; }
+  dict.start({ language:"fr" }).catch(e => { if (e && e.code !== "stopped") voiceMsg(e.code); });
+});
+function applyVoice(text, at){
+  const m = cur(); if (!m || !text) return; if (at == null) { toast("Charge d'abord la vidéo."); return; }
+  const res = parseVoice(text), done = [];
+  for (const r of res) {
+    if (r.undo) { const last = m.tags.filter(t => !t.sync).slice(-1)[0]; if (last) { removeTag(m, last.id); done.push("annulé : " + last.label); } continue; }
+    const vt = Math.round(at * 100) / 100, p = r.p || vNextPlayer;
+    if (r.note) { addTag(m, { cat:"Notes", label:"Note vocale", n:r.text, p, pre:10, post:4, src:"v", v:vt, t:wallFromVideo(m, vt) }); done.push({ note:r.text }); continue; }
+    const b = buttons()[r.i];
+    addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p, n:r.text, src:"v", v:vt, t:wallFromVideo(m, vt) });
+    done.push(b.label + (p ? " · " + pname(m, p) : ""));
+  }
+  vNextPlayer = ""; vbuf = ""; showBuf(); renderBanc(); renderVideo();
+  $("vHeard").innerHTML = `« ${esc(text)} » → ` + done.map(d => typeof d === "string" ? `<span class="okv">${esc(d)}</span>` : `<span class="nov">note vocale</span>`).join(", ") + (at != null ? ` · ${fmt(at)}` : "");
+}
+
+/* ---------- vidéo ---------- */
+const CONVERT = "Pour le convertir : HandBrake (gratuit), préréglage « Fast 1080p30 », qui produit un MP4 en H.264 lisible partout.\nOu avec ffmpeg : ffmpeg -i ton_fichier -c:v libx264 -crf 22 -c:a aac match.mp4";
+let vidTimer = null;
+function diag(txt, cls){ const d = $("vidDiag"); d.textContent = txt; d.className = "vdiag" + (cls ? " " + cls : ""); d.hidden = !txt; }
+function sizeTxt(b){ return b > 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " Go" : Math.round(b / 1e6) + " Mo"; }
+$("fileVid").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const v = $("vid"); if (v.src) { try { URL.revokeObjectURL(v.src); } catch (x) {} }
+  const ext = (f.name.split(".").pop() || "").toLowerCase();
+  videoName = f.name; $("vidName").textContent = f.name + " · " + sizeTxt(f.size);
+  v.hidden = false; $("novid").hidden = true; $("vidBar").hidden = false;
+  if (["mts","m2ts","avi","mkv"].includes(ext)) diag("Fichier ." + ext + " : la plupart des navigateurs ne savent pas lire ce format. Si l'image n'apparaît pas, convertis-le en MP4.\n" + CONVERT, "");
+  else diag("Chargement de " + f.name + " (" + sizeTxt(f.size) + ")…", "");
+  clearTimeout(vidTimer);
+  vidTimer = setTimeout(() => { if (!v.duration) diag("La vidéo ne se charge pas après 20 secondes. Le format n'est sans doute pas lu par ce navigateur" + (f.size > 4e9 ? ", ou le fichier est trop lourd pour cet appareil" : "") + ".\n" + CONVERT, "bad"); }, 20000);
+  v.src = URL.createObjectURL(f); v.load();
+  e.target.value = "";
+});
+$("vid").addEventListener("loadedmetadata", () => {
+  const v = $("vid"); clearTimeout(vidTimer);
+  if (!v.videoWidth) diag("Le son est lu mais pas l'image : la vidéo est sans doute encodée en H.265 (HEVC), que ce navigateur ne lit pas.\n" + CONVERT, "bad");
+  else diag("Vidéo prête : " + fmt(v.duration) + ", " + v.videoWidth + "×" + v.videoHeight + ".", "ok");
+});
+
+let lastSave = 0;
+function renderResume(){
+  const m = cur(), b = $("btnResumeV"), v = $("vid");
+  const show = !!(m && m.lastV > 10 && v.src && Math.abs(v.currentTime - m.lastV) > 5);
+  b.hidden = !show; if (show) b.textContent = "Reprendre à " + fmt(m.lastV);
+}
+function savePos(force){
+  if (playerOpen || Date.now() < noSaveUntil) return;
+  const m = cur(), v = $("vid"); if (!m || !v.src || qi >= 0 || v.currentTime < 1) return;
+  m.lastV = Math.round(v.currentTime);
+  if (force || Date.now() - lastSave > 15000) { lastSave = Date.now(); touch(m); } else saveLocal();
+}
+$("vid").addEventListener("loadedmetadata", () => { renderResume(); const m = cur(); if (m && m.lastV > 10) toast("Tu t'étais arrêté à " + fmt(m.lastV) + " sur ce match."); });
+$("vid").addEventListener("pause", () => { savePos(true); renderResume(); });
+$("vid").addEventListener("seeked", renderResume);
+$("btnResumeV").addEventListener("click", () => { const m = cur(), v = $("vid"); if (!m) return; v.currentTime = m.lastV; $("btnResumeV").hidden = true; });
+$("vid").addEventListener("error", () => {
+  const v = $("vid"); if (!v.src) return; clearTimeout(vidTimer);
+  const c = v.error ? v.error.code : 0;
+  diag((c === 3 ? "La lecture s'est arrêtée : le fichier est abîmé ou encodé d'une façon que ce navigateur ne décode pas." : "Ce navigateur ne sait pas lire ce fichier (format ou codec non pris en charge).") + "\n" + CONVERT, "bad");
+});
+function playClips(list){
+  const v = $("vid"); if (!v.src) { toast("Charge d'abord la vidéo du match."); return; }
+  list = list.filter(c => c.v != null); if (!list.length) { toast("Aucun clip calé à lire. Pose d'abord un point de calage."); return; }
+  Q = list; qi = 0; startClip();
+}
+function startClip(){ const c = Q[qi], v = $("vid"); c.frozen = false; if (playerOpen) v.playbackRate = rpSpeed; v.currentTime = c.s; const p = v.play(); if (p && p.catch) p.catch(() => {}); markRow(); rpUpdate(); }
+function stopQueue(){ Q = []; qi = -1; markRow(); }
+function markRow(){ document.querySelectorAll("#clips>li").forEach(li => li.classList.toggle("on", !!(Q[qi] && Q[qi].tag.id === li.dataset.row))); const on = document.querySelector("#clips>li.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block:"nearest" }); }
+$("vid").addEventListener("timeupdate", () => { if (qi < 0) { savePos(false); return; } const c = Q[qi], v = $("vid");
+  if (playerOpen && !c.frozen && !v.paused) {
+    const at = c.tag.draw ? c.tag.draw.at : (rpFreezeOn ? c.v - 0.5 : null);
+    if (at != null && v.currentTime >= at) { c.frozen = true; v.pause(); if (c.tag.draw) { v.currentTime = at; showDrawingFor(c.tag); } frozenMsg(true); return; }
+  } if (v.currentTime >= c.e) { qi++; if (qi < Q.length) startClip(); else { v.pause(); if (playerOpen) lastQ = Q; stopQueue(); rpUpdate(); } } });
+$("btnPlayAll").addEventListener("click", () => playClips(filtered(cur())));
+$("btnStop").addEventListener("click", () => { $("vid").pause(); stopQueue(); });
+$("fWhat").addEventListener("change", e => { F.what = e.target.value; renderVideo(); });
+$("fPlayer").addEventListener("change", e => { F.p = e.target.value; renderVideo(); });
+$("fPeriod").addEventListener("change", e => { F.q = e.target.value; renderVideo(); });
+$("clips").addEventListener("change", e => {
+  const f = e.target.dataset.f; if (!f) return; const li = e.target.closest("li"), m = cur(), t = m.tags.find(x => x.id === li.dataset.row); if (!t) return;
+  if (f === "pre" || f === "post") t[f] = Math.max(0, parseFloat(e.target.value) || 0);
+  else if (f === "label") { t.label = e.target.value; const b = buttons().find(x => x.label === t.label); if (b) { t.cat = b.cat; t.k = b.k; } }
+  else if (f === "q") { lastQChange = { id:t.id, from:t.q, to:e.target.value }; t.q = e.target.value; }
+  else t[f] = e.target.value;
+  touch(m); renderVideo();
+});
+
+
+/* ---------- exports ---------- */
+let modalFile = null;
+function slug(s){ return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "match"; }
+function openModal(title, help, text, filename){ $("modalTitle").textContent = title; $("modalHelp").textContent = help; $("modalText").value = text; modalFile = { filename, text }; $("modalDl").hidden = !(downloads || STANDALONE); $("modal").hidden = false; }
+function doExport(kind){
+  const m = cur(); if (!m) return; const base = slug(m.name);
+  if (kind === "json") { openModal("Sauvegarde du match", "Garde ce fichier comme copie de sécurité, ou importe-le sur un autre appareil avec Importer un match.", JSON.stringify(m), base + ".json"); return; }
+  const list = filtered(m).filter(c => c.v != null);
+  if (!list.length) { toast("Aucun clip calé dans la sélection. Pose d'abord un point de calage."); return; }
+  if (kind === "csv") {
+    const q = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+    const rows = [["n°","période","famille","action","joueur","note","début","fin","début (s)","fin (s)","durée (s)"].join(";")]
+      .concat(list.map((c, i) => [i + 1, c.tag.q, q(c.tag.cat), q(c.tag.label), c.tag.p, q(c.tag.n), fmt(c.s), fmt(c.e), c.s.toFixed(1).replace(".", ","), c.e.toFixed(1).replace(".", ","), (c.e - c.s).toFixed(1).replace(".", ",")].join(";")));
+    openModal("Liste des clips", "Tableau des clips de la sélection, lisible dans Excel ou LibreOffice.", "﻿" + rows.join("\r\n"), base + "-clips.csv"); return;
+  }
+  if (kind === "ffmpeg") {
+    const file = (videoName || "match.mp4").replace(/'/g, "'\\''");
+    const lines = ["ffconcat version 1.0"]; list.forEach(c => { lines.push("file '" + file + "'", "inpoint " + c.s.toFixed(2), "outpoint " + c.e.toFixed(2)); });
+    openModal("Montage ffmpeg", "Enregistre ce fichier dans le même dossier que la vidéo (" + (videoName || "match.mp4") + "), puis lance dans un terminal ouvert sur ce dossier :\n\nRapide, coupes à l'image clé la plus proche :\nffmpeg -f concat -safe 0 -i " + base + "-montage.txt -c copy " + base + "-montage.mp4\n\nPrécis à l'image, plus lent :\nffmpeg -f concat -safe 0 -i " + base + "-montage.txt -c:v libx264 -crf 20 -c:a aac " + base + "-montage.mp4", lines.join("\n") + "\n", base + "-montage.txt");
+  }
+}
+$("modalClose").addEventListener("click", () => { $("modal").hidden = true; });
+$("modalCopy").addEventListener("click", () => { const t = $("modalText"); navigator.clipboard.writeText(t.value).then(() => toast("Copié."), () => { t.focus(); t.select(); toast("Sélectionné : copie avec Ctrl+C."); }); });
+$("modalDl").addEventListener("click", async () => {
+  if (!modalFile) return;
+  if (!(await saveFile(modalFile.filename, modalFile.text))) toast("Téléchargement impossible ici. Utilise Copier.");
+});
+$("fileImp").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { try { const m = JSON.parse(r.result); if (!m || !m.id || !Array.isArray(m.tags)) throw 0; delete m.demo; delete m.deleted;
+      const loc = S.matches[m.id]; if (loc && !loc.deleted && (loc.updated||0) >= (m.updated||0)) { S.cur = m.id; renderAll(); toast("Ce match est déjà ici, dans une version au moins aussi récente."); return; }
+      S.matches[m.id] = m; S.cur = m.id; touch(m); renderAll(); toast("Match importé : " + m.name);
+    } catch (x) { toast("Ce fichier n'est pas une sauvegarde de match valide."); } };
+  r.readAsText(f); e.target.value = "";
+});
+
+/* ---------- réglages ---------- */
+$("cfgSave").addEventListener("click", () => { const txt = $("cfgText").value; S.cfg.text = txt.trim() ? txt : DEFAULT_BUTTONS; if (!buttons().length) { S.cfg.text = DEFAULT_BUTTONS; toast("Aucune ligne valide : liste par défaut remise."); } else toast(buttons().length + " boutons enregistrés."); touchCfg(); renderAll(); });
+$("cfgReset").addEventListener("click", () => { $("cfgText").value = DEFAULT_BUTTONS; toast("Liste par défaut affichée. Appuie sur Enregistrer pour l'appliquer."); });
+$("selTeam").addEventListener("change", e => { teamSel = e.target.value; renderSettings(); });
+$("teamSave").addEventListener("click", () => { const t = teams().find(x => x.id === teamSel); if (!t) return; t.name = $("teamName").value.trim() || "Effectif"; t.players = $("teamPlayers").value.split("\n").map(l => l.trim()).filter(Boolean).join("\n"); touchCfg(); renderAll(); toast("Effectif enregistré : " + t.name + ", " + roster({ team:t.id }).length + " joueurs."); });
+$("teamNew").addEventListener("click", () => { const t = { id:newId(), name:"Nouvel effectif", players:"" }; teams().push(t); teamSel = t.id; touchCfg(); renderSettings(); $("teamName").focus(); $("teamName").select(); });
+$("teamDel").addEventListener("click", e => {
+  const el = e.currentTarget, ts = teams(); if (ts.length < 2) { toast("Il faut garder au moins un effectif."); return; }
+  if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Confirmer la suppression"; setTimeout(() => { el.dataset.sure = ""; el.textContent = "Supprimer cet effectif"; }, 4000); return; }
+  el.dataset.sure = ""; el.textContent = "Supprimer cet effectif";
+  S.cfg.teams = ts.filter(x => x.id !== teamSel); teamSel = null; touchCfg(); renderAll(); toast("Effectif supprimé. Ses matchs sont conservés.");
+});
+$("mTeam").addEventListener("change", e => { const m = cur(); if (!m) return; m.team = e.target.value; touch(m); renderAll(); toast("Match rattaché à " + teamOf(m).name + "."); });
+$("mRename").addEventListener("click", () => { const m = cur(); if (!m) return; const n = $("mName").value.trim(); if (!n) return; m.name = n; touch(m); renderMatchSelect(); toast("Match renommé."); });
+$("mDelete").addEventListener("click", e => {
+  const m = cur(); if (!m) return; const el = e.currentTarget;
+  if (el.dataset.sure !== "1") { el.dataset.sure = "1"; el.textContent = "Confirmer : supprimer " + m.name; setTimeout(() => { el.dataset.sure = ""; el.textContent = "Supprimer ce match"; }, 4000); return; }
+  el.dataset.sure = ""; el.textContent = "Supprimer ce match";
+  if (m.demo) delete S.matches[m.id]; else { m.deleted = true; m.tags = []; touch(m); }
+  S.cur = null; saveLocal(); stopQueue(); renderAll(); toast("Match supprimé.");
+});
+
+/* ---------- rapport ---------- */
+const DEFAULT_TARGETS = { ratio:{min:0.7,obj:1.0,eli:1.3}, rd:{min:60,obj:68,eli:72}, lf:{min:55,obj:65,eli:70}, p2:{min:40,obj:47,eli:52}, p3:{min:22,obj:28,eli:32}, enc:{min:78,obj:70,eli:60} };
+const TG_LABELS = { ratio:["1 · Ballon","Ratio passes décisives / pertes de balle",""], rd:["2 · Rebond","Rebonds défensifs pris : RD / (RD + concédés)"," %"], lf:["3 · Adresse","Lancers francs"," %"], p2:["3 · Adresse","2 pts"," %"], p3:["3 · Adresse","3 pts"," %"], enc:["4 · Mur défensif","Points encaissés",""] };
+const TIER_TXT = { or:"Élite", vert:"Objectif", orange:"Minimum", rouge:"Sous le minimum", na:"Pas assez de données" };
+function targets(){ const t = S.cfg.targets || {}; const out = {}; Object.keys(DEFAULT_TARGETS).forEach(k => out[k] = Object.assign({}, DEFAULT_TARGETS[k], t[k] || {})); return out; }
+function tierOf(key, v){
+  if (v == null || isNaN(v)) return "na"; const t = targets()[key];
+  if (key === "enc") return v <= t.eli ? "or" : v <= t.obj ? "vert" : v <= t.min ? "orange" : "rouge";
+  return v >= t.eli ? "or" : v >= t.obj ? "vert" : v >= t.min ? "orange" : "rouge";
+}
+function count(tags){ const c = {}; tags.forEach(t => { if (t.k) c[t.k] = (c[t.k] || 0) + 1; }); return c; }
+function metrics(c, score){
+  const n = k => c[k] || 0, pc = (a, b) => (a + b) ? 100 * a / (a + b) : null;
+  const tagPts = n("LF+") + 2*n("2+") + 3*n("3+"), tagEnc = n("E1") + 2*n("E2") + 3*n("E3");
+  return {
+    pd:n("PD"), pb:n("PB"), ratio:n("PB") ? n("PD") / n("PB") : (n("PD") ? n("PD") : null),
+    ro:n("RO"), rdn:n("RD"), rc:n("RC"), rd:pc(n("RD"), n("RC")),
+    lfm:n("LF+"), lfa:n("LF+") + n("LF-"), lf:pc(n("LF+"), n("LF-")),
+    p2m:n("2+"), p2a:n("2+") + n("2-"), p2:pc(n("2+"), n("2-")),
+    p3m:n("3+"), p3a:n("3+") + n("3-"), p3:pc(n("3+"), n("3-")),
+    stop:n("STOP") + n("INT"), int:n("INT"),
+    fc:n("FC") + n("FE"), fe:n("FE"), fpr:n("FPR"),
+    pts: score && score.us !== "" && score.us != null ? +score.us : tagPts, tagPts,
+    enc: score && score.them !== "" && score.them != null ? +score.them : (tagEnc || null), tagEnc
+  };
+}
+const f1 = v => v == null ? "–" : v.toFixed(1).replace(".", ",");
+const fp = v => v == null ? "–" : Math.round(v) + " %";
+function rep(m){ if (!m.report) m.report = {}; const r = m.report; r.pos = r.pos || [{},{},{}]; r.neg = r.neg || [{},{},{}]; r.pl = r.pl || {}; return r; }
+function getPath(m, path){ return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), rep(m)); }
+function setPath(m, path, val){ const ks = path.split("."), last = ks.pop(); let o = rep(m); ks.forEach(k => { if (o[k] == null) o[k] = /^\d+$/.test(k) ? {} : {}; o = o[k]; }); o[last] = val; }
+function tagLine(m, t){ const v = vtime(m, t); return (v == null ? "non calé" : fmt(v)) + " · " + t.q + " · " + t.label + (t.p ? " · " + pname(m, t.p) : "") + (t.n && t.label === "Note vocale" ? " · " + t.n : ""); }
+function clipTitle(m, path){
+  const p = path.split("."), r = rep(m);
+  if (p[0] === "pos" || p[0] === "neg") { const t = (r[p[0]][+p[1]] || {}).t; return (p[0] === "pos" ? "Point positif " : "Point à corriger ") + (+p[1] + 1) + (t ? " · " + t : ""); }
+  if (p[0] === "pl") { const o = ((r.pl[p[1]] || {})[p[2]] || {}).t; return pname(m, p[1]) + " · " + (p[2] === "fort" ? "Point fort" : "Axe de progrès") + (o ? " · " + o : ""); }
+  if (p[0] === "keys") { const t = ((r.keys || [])[+p[1]] || {}).t; return "Clé " + (+p[1] + 1) + (t ? " · " + t : ""); }
+  if (p[0] === "plays") { const t = ((r.plays || [])[+p[1]] || {}).name; return t || "Schéma"; }
+  return "Clips";
+}
+let playerOpen = false, noSaveUntil = 0, vidHome = null, rpSpeed = 1, rpFreezeOn = false;
+try { rpSpeed = parseFloat(localStorage.getItem("tagmatch.speed")) || 1; rpFreezeOn = localStorage.getItem("tagmatch.freeze") === "1"; } catch (e) {}
+function setSpeed(x){ rpSpeed = x; const v = $("vid"); v.playbackRate = x; try { localStorage.setItem("tagmatch.speed", String(x)); } catch (e) {} document.querySelectorAll("[data-speed]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.speed === x))); }
+function playBtnTxt(){ $("rpPlay").textContent = $("vid").paused ? "Lecture" : "Pause"; }
+$("vid").addEventListener("play", playBtnTxt); $("vid").addEventListener("pause", playBtnTxt);
+$("vid").addEventListener("ratechange", () => { if (playerOpen && $("vid").playbackRate !== rpSpeed) $("vid").playbackRate = rpSpeed; });
+function togglePlay(){ const v = $("vid"); if (v.paused) { if (qi < 0 && lastQ.length) { Q = lastQ; qi = 0; startClip(); return; } frozenMsg(false); const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }
+function stepFrame(dir){ const v = $("vid"); v.pause(); v.currentTime = Math.max(0, v.currentTime + dir / 25); }
+function slowAgain(){ if (!Q.length && lastQ.length) Q = lastQ; if (!Q.length) return; if (qi < 0 || qi >= Q.length) qi = Q.length - 1; setSpeed(rpSpeed < 1 ? rpSpeed : 0.5); startClip(); }
+function frozenMsg(on){ const el = $("rpClip"); el.classList.toggle("frozen", !!on); if (on) el.insertAdjacentHTML("afterbegin", '<span id="rpFrz">Arrêt sur image · Espace pour continuer · </span>'); else { const f = $("rpFrz"); if (f) f.remove(); } }
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !playerOpen) return; if (b.dataset.speed) setSpeed(+b.dataset.speed); if (b.dataset.step) stepFrame(+b.dataset.step); });
+$("rpPlay").addEventListener("click", togglePlay);
+$("rpSlowAgain").addEventListener("click", slowAgain);
+$("rpFreeze").addEventListener("change", e => { rpFreezeOn = e.target.checked; try { localStorage.setItem("tagmatch.freeze", rpFreezeOn ? "1" : "0"); } catch (x) {} });
+document.addEventListener("keydown", e => {
+  if (!playerOpen) return; const tn = e.target && e.target.tagName; if (tn === "INPUT" && e.target.type !== "checkbox") return;
+  if (e.code === "Space") { e.preventDefault(); e.stopPropagation(); togglePlay(); }
+  else if (e.code === "ArrowLeft" || e.code === "ArrowRight") { e.preventDefault(); e.stopPropagation(); stepFrame(e.code === "ArrowLeft" ? -1 : 1); }
+  else if (e.key === "r" || e.key === "R") { e.preventDefault(); slowAgain(); }
+}, true);
+function openPlayer(list, title){
+  if (isBig()) fsVideo();
+  const v = $("vid");
+  const ok = list.filter(c => c.v != null);
+  if (!v.src) { toast("Charge d'abord la vidéo du match dans l'onglet Vidéo, puis reviens au rapport."); return; }
+  if (!ok.length) { toast("Ces clips ne sont pas calés sur la vidéo. Fais le calage dans Vidéo › Calage et montage."); return; }
+  if (!vidHome) vidHome = { parent:v.parentNode, next:v.nextSibling };
+  $("rpSlot").appendChild(v); v.hidden = false;
+  playerOpen = true; $("rpTitle").textContent = title; $("rPlayer").hidden = false;
+  if (ok.length < list.length) toast((list.length - ok.length) + " clip(s) non calé(s) ignoré(s).");
+  $("rpFreeze").checked = rpFreezeOn; setSpeed(rpSpeed);
+  Q = ok; qi = 0; startClip(); $("rpClose").focus(); setTimeout(sizeCanvas, 60);
+}
+function rpUpdate(){
+  if (!playerOpen) return; const m = cur(), c = Q[qi]; $("rpClip").classList.remove("frozen");
+  if (!c) { $("rpClip").innerHTML = `Fin des clips <span class="hint">· Revoir pour recommencer, ou Retour au rapport.</span>`; $("rpCount").textContent = ""; return; }
+  $("rpCount").textContent = "Clip " + (qi + 1) + " / " + Q.length;
+  $("rpClip").innerHTML = `${esc(c.tag.label)}${c.tag.p ? " · " + esc(pname(m, c.tag.p)) : ""} <span class="hint">· ${esc(c.tag.q)} · ${fmt(c.v)}${c.tag.draw ? '<span class="hasdraw">dessin à ' + fmt(c.tag.draw.at) + '</span>' : ""}${c.tag.n && c.tag.label === "Note vocale" ? " · " + esc(c.tag.n) : ""}</span>`;
+  $("rpPrev").disabled = qi <= 0; $("rpNext").disabled = qi >= Q.length - 1;
+}
+function closePlayer(){
+  if (drawMode) setDrawMode(false); hideDrawing(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  const v = $("vid"); noSaveUntil = Date.now() + 1500; v.pause(); v.playbackRate = 1;
+  playerOpen = false; Q = []; qi = -1; markRow();
+  if (vidHome) { vidHome.parent.insertBefore(v, vidHome.next); vidHome = null; }
+  $("rPlayer").hidden = true;
+}
+$("rpClose").addEventListener("click", closePlayer);
+$("rpPrev").addEventListener("click", () => { if (qi > 0) { qi--; startClip(); } });
+$("rpNext").addEventListener("click", () => { if (qi < Q.length - 1) { qi++; startClip(); } });
+let lastQ = [];
+$("rpReplay").addEventListener("click", () => { if (!Q.length && lastQ.length) Q = lastQ; if (!Q.length) return; if (qi < 0 || qi >= Q.length) qi = 0; startClip(); });
+document.addEventListener("keydown", e => { if (playerOpen && e.key === "Escape") { e.preventDefault(); closePlayer(); } }, true);
+function clipPicker(m, path, filterP){
+  const ids = getPath(m, path) || [], tags = m.tags.filter(t => !t.sync && (!filterP || t.p === filterP));
+  const an = anchors(m), sorted = tags.slice().sort((a, b) => (vtime(m, a, an) || 0) - (vtime(m, b, an) || 0));
+  return `<div class="cliprow">` + ids.map(id => { const t = m.tags.find(x => x.id === id); return t ? `<span class="clipchip">${esc(tagLine(m, t))}<button type="button" data-clipdel="${esc(path)}" data-id="${esc(id)}" aria-label="Retirer ce clip">×</button></span>` : ""; }).join("") +
+    `<select data-clipadd="${esc(path)}" aria-label="Ajouter un clip"><option value="">+ Ajouter un clip</option>${sorted.filter(t => !ids.includes(t.id)).map(t => `<option value="${esc(t.id)}">${esc(tagLine(m, t))}</option>`).join("")}</select>` +
+    (ids.length ? `<button class="btn small" type="button" data-clipplay="${esc(path)}" data-cliptitle="${esc(clipTitle(m, path))}">Lire ces clips</button>` : "") + `</div>`;
+}
+let rview = "team";
+function renderReport(){
+  const m = cur(); if (!m) return; const r = rep(m);
+  const sc0 = isScout(m); $("rScout").hidden = !sc0; $("rTopBar").hidden = sc0;
+  if (sc0) { $("rTeam").hidden = true; $("rPlayers").hidden = true; renderScout(m); return; }
+  $("rvTeam").setAttribute("aria-pressed", String(rview === "team")); $("rvPlayers").setAttribute("aria-pressed", String(rview === "players"));
+  $("rTeam").hidden = rview !== "team"; $("rPlayers").hidden = rview !== "players";
+  const sc = r.score || {}; if (document.activeElement !== $("rUs")) $("rUs").value = sc.us ?? ""; if (document.activeElement !== $("rThem")) $("rThem").value = sc.them ?? "";
+  $("rTitle").textContent = m.name; $("rSub").textContent = new Date(m.created).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric" }) + " · " + teamOf(m).name;
+  const tags = m.tags.filter(t => !t.sync), M = metrics(count(tags), sc), T = targets();
+  const ind = (key, label, val, txt) => { const ti = tierOf(key, val); return `<div class="ind tier-${ti}"><span><span class="dot"></span>${label}</span><b>${txt}</b></div>`; };
+  const worst = keys => { const order = ["rouge","orange","vert","or"]; const ts = keys.map(([k, v]) => tierOf(k, v)).filter(x => x !== "na"); return ts.length ? ts.sort((a, b) => order.indexOf(a) - order.indexOf(b))[0] : "na"; };
+  const tile = (title, big, sub, keys, inds) => { const ti = worst(keys); return `<div class="tile tier tier-${ti}"><span class="tbadge">${TIER_TXT[ti]}</span><h3>${esc(title)}</h3><div class="big">${big}</div><div class="sub">${sub}</div>${inds}</div>`; };
+  $("rTiles").innerHTML =
+    tile("1 · Prendre soin du ballon", f1(M.ratio), `${M.pd} passes décisives · ${M.pb} pertes de balle · objectif ${f1(T.ratio.obj)}`, [["ratio", M.ratio]], "") +
+    tile("2 · Le rebond", fp(M.rd), `des rebonds défensifs pris (${M.rdn} pris, ${M.rc} concédés) · ${M.ro} rebonds offensifs · objectif ${T.rd.obj} %`, [["rd", M.rd]], "") +
+    tile("3 · L'adresse", M.pts + " pts", "marqués" + (sc.us !== undefined && sc.us !== "" ? "" : " (d'après les tags)") + ` · ${M.fpr} fautes provoquées`, [["lf", M.lf], ["p2", M.p2], ["p3", M.p3]],
+      ind("lf", "LF " + M.lfm + "/" + M.lfa, M.lf, fp(M.lf)) + ind("p2", "2 pts " + M.p2m + "/" + M.p2a, M.p2, fp(M.p2)) + ind("p3", "3 pts " + M.p3m + "/" + M.p3a, M.p3, fp(M.p3))) +
+    tile("4 · Le mur défensif", M.enc == null ? "–" : M.enc + " pts", "encaissés" + (sc.them !== undefined && sc.them !== "" ? "" : " (d'après les tags)") + ` · ${M.stop} stops dont ${M.int} interceptions · ${M.fc} fautes commises dont ${M.fe} évitables · objectif ${T.enc.obj} maximum`, [["enc", M.enc]], "");
+  $("rLegend").textContent = "Paliers : or = Élite, vert = Objectif, orange = Minimum, rouge = sous le minimum. Une tuile prend la couleur de son indicateur le plus faible. Les paliers se modifient dans Réglages.";
+  // quarts-temps
+  const qs = PERIODS.filter(q => tags.some(t => t.q === q));
+  const QM = qs.map(q => metrics(count(tags.filter(t => t.q === q))));
+  const row = (label, key, fn, cls) => `<tr><td>${label}</td>${QM.map(x => { const v = fn(x); return `<td${key ? ` class="tc tier-${tierOf(key, v.raw)}"` : ""}>${v.txt}</td>`; }).join("")}<td><b>${fn(M).txt}</b></td></tr>`;
+  $("rQuarters").innerHTML = qs.length ? `<thead><tr><th></th>${qs.map(q => `<th>${q}</th>`).join("")}<th>Match</th></tr></thead><tbody>` +
+    row("Passes décisives / pertes", "ratio", x => ({ raw:x.ratio, txt:x.pd + " / " + x.pb })) +
+    row("Rebonds déf. pris", "rd", x => ({ raw:x.rd, txt:fp(x.rd) })) +
+    row("Rebonds offensifs", null, x => ({ txt:x.ro })) +
+    row("Points marqués (tags)", null, x => ({ txt:x.tagPts })) +
+    row("Points encaissés (tags)", null, x => ({ txt:x.tagEnc })) +
+    row("Stops défensifs", null, x => ({ txt:x.stop })) +
+    row("Fautes provoquées", null, x => ({ txt:x.fpr })) +
+    row("Fautes commises (dont évitables)", null, x => ({ txt:x.fc + (x.fe ? " (" + x.fe + ")" : "") })) + `</tbody>` : `<tbody><tr><td class="hint">Aucun tag dans ce match.</td></tr></tbody>`;
+  // points
+  const pts = (kind) => r[kind].map((p, i) => `<div class="rpoint"><input type="text" data-rpath="${kind}.${i}.t" value="${esc(p.t || "")}" placeholder="${kind === "pos" ? "Point positif" : "Point à corriger"} ${i + 1}" aria-label="${kind === "pos" ? "Point positif" : "Point à corriger"} ${i + 1}">${clipPicker(m, kind + "." + i + ".clips")}</div>`).join("");
+  $("rPos").innerHTML = pts("pos"); $("rNeg").innerHTML = pts("neg");
+  if (document.activeElement !== $("rFocus")) $("rFocus").value = r.focus || "";
+  renderPlayers(m);
+}
+function seasonTags(m, p){ return [].concat.apply([], liveMatches().filter(x => !x.demo && teamOf(x).id === teamOf(m).id).concat(m.demo ? [m] : []).map(x => x.tags)).filter(t => !t.sync && t.p === p); }
+function playersOf(m){ return [...new Set(m.tags.filter(t => !t.sync && t.p).map(t => t.p))].sort((a, b) => a - b); }
+function plTable(a, b){
+  const L = [["Passes décisives", x => x.pd], ["Pertes de balle", x => x.pb], ["Ratio PD / PB", x => f1(x.ratio)], ["Rebonds offensifs", x => x.ro], ["Rebonds défensifs", x => x.rdn], ["Interceptions", x => x.int], ["Fautes provoquées", x => x.fpr], ["Fautes commises (dont évitables)", x => x.fc + (x.fe ? " (" + x.fe + ")" : "")],
+    ["Lancers francs", x => x.lfm + "/" + x.lfa + " (" + fp(x.lf) + ")"], ["2 pts", x => x.p2m + "/" + x.p2a + " (" + fp(x.p2) + ")"], ["3 pts", x => x.p3m + "/" + x.p3a + " (" + fp(x.p3) + ")"], ["Points (tags)", x => x.tagPts]];
+  return `<table class="mini"><thead><tr><th></th><th>Ce match</th><th>Saison</th></tr></thead><tbody>` + L.map(([l, fn]) => `<tr><td>${l}</td><td>${fn(a)}</td><td>${fn(b)}</td></tr>`).join("") + `</tbody></table>`;
+}
+function renderPlayers(m){
+  const ps = playersOf(m);
+  $("rPlList").innerHTML = ps.map(p => {
+    const a = metrics(count(m.tags.filter(t => !t.sync && t.p === p))), b = metrics(count(seasonTags(m, p))), base = "pl." + p;
+    const pl = (getPath(m, base) || {});
+    return `<div class="panel"><div class="plcard"><div><h3>${esc(pname(m, p))}</h3>${plTable(a, b)}</div><div style="display:flex;flex-direction:column;gap:8px">` +
+      `<div class="rpoint"><label class="f" for="pf-${esc(p)}">Point fort</label><input type="text" id="pf-${esc(p)}" data-rpath="${base}.fort.t" value="${esc((pl.fort || {}).t || "")}">${clipPicker(m, base + ".fort.clips", p)}</div>` +
+      `<div class="rpoint"><label class="f" for="pp-${esc(p)}">Axe de progrès</label><input type="text" id="pp-${esc(p)}" data-rpath="${base}.prog.t" value="${esc((pl.prog || {}).t || "")}">${clipPicker(m, base + ".prog.clips", p)}</div>` +
+      `<label class="f">Objectif pour le prochain match<input type="text" data-rpath="${base}.obj" value="${esc(pl.obj || "")}"></label></div></div></div>`;
+  }).join("") || `<p class="hint">Aucun joueur tagué avec son numéro dans ce match.</p>`;
+}
+let rSaveTimer = null;
+function rSaveSoon(m){ saveLocal(); clearTimeout(rSaveTimer); rSaveTimer = setTimeout(() => touch(m), 1200); }
+$("v-rapport").addEventListener("input", e => {
+  const m = cur(); if (!m) return; const el = e.target;
+  if (el.dataset.rpath) { setPath(m, el.dataset.rpath, el.value); rSaveSoon(m); return; }
+  if (el.id === "rUs" || el.id === "rThem") { const r = rep(m); r.score = r.score || {}; r.score[el.id === "rUs" ? "us" : "them"] = el.value === "" ? "" : Math.max(0, parseInt(el.value, 10) || 0); rSaveSoon(m); clearTimeout(rRender); rRender = setTimeout(renderReport, 600); }
+});
+let rRender = null;
+$("v-rapport").addEventListener("change", e => {
+  const el = e.target, m = cur(); if (!m || !el.dataset.clipadd || !el.value) return;
+  const path = el.dataset.clipadd, ids = (getPath(m, path) || []).slice(); ids.push(el.value); setPath(m, path, ids); touch(m); renderReport();
+});
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("button"); if (!el) return; const d = el.dataset, m = cur(); if (!m) return;
+  if (d.rview) { rview = d.rview; renderReport(); return; }
+  if (d.clipdel) { setPath(m, d.clipdel, (getPath(m, d.clipdel) || []).filter(x => x !== d.id)); touch(m); renderReport(); return; }
+  if (d.clipplay) {
+    const ids = getPath(m, d.clipplay) || [], an = anchors(m);
+    const list = ids.map(id => m.tags.find(t => t.id === id)).filter(Boolean).map(t => { const v = vtime(m, t, an); return { tag:t, v, s:v == null ? null : Math.max(0, v - t.pre), e:v == null ? null : v + t.post }; });
+    openPlayer(list, d.cliptitle || "Clips"); return;
+  }
+});
+/* export HTML imprimable */
+function docShell(title, body){
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title>
+<style>
+@page{size:A4;margin:14mm}
+*{box-sizing:border-box}body{font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#17202a;margin:0;padding:24px;max-width:900px;margin:0 auto;font-size:13px;line-height:1.4}
+h1,h2,h3{font-family:"Arial Narrow",Arial,sans-serif;margin:0 0 6px}h1{font-size:28px;text-transform:uppercase}h2{font-size:17px;text-transform:uppercase;margin-top:16px;border-bottom:2px solid #17202a;padding-bottom:3px}
+.sub{color:#5b6672}.score{font-size:34px;font-weight:700;font-family:"Arial Narrow",Arial,sans-serif}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.tile{border:1px solid #d3d8de;border-top:6px solid var(--tc);border-radius:8px;padding:8px}
+.tile .big{font-size:28px;font-weight:700;font-family:"Arial Narrow",Arial,sans-serif}.tile h3{font-size:13px;text-transform:uppercase;color:#5b6672}
+.badge{display:inline-block;background:var(--tc);color:#fff;border-radius:4px;padding:0 6px;font-size:10px;font-weight:700;text-transform:uppercase}
+.ind{display:flex;justify-content:space-between;border-top:1px solid #e3e6ea;margin-top:3px;padding-top:2px}.ind i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tc);margin-right:5px}
+.or{--tc:#c99a06}.vert{--tc:#2b8a3e}.orange{--tc:#d9480f}.rouge{--tc:#c92a2a}.na{--tc:#adb5bd}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #e3e6ea;padding:4px 6px;text-align:right}th:first-child,td:first-child{text-align:left}
+td.c{box-shadow:inset 4px 0 0 var(--tc)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pt{margin:0 0 8px}.pt b{display:block}.clips{color:#5b6672;font-size:12px}
+.plpage{page-break-after:always;break-after:page;padding-bottom:12px}.plpage:last-child{page-break-after:auto;break-after:auto}
+.box{border:1px solid #d3d8de;border-radius:8px;padding:8px;margin-top:8px}
+.noprint{margin:0 0 16px;display:flex;gap:8px}.noprint button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #17202a;background:#17202a;color:#fff;cursor:pointer}
+@media print{.noprint{display:none}body{padding:0}}
+</style></head><body><div class="noprint"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button></div>${body}</body></html>`;
+}
+function clipsTxt(m, ids){ return (ids || []).map(id => m.tags.find(t => t.id === id)).filter(Boolean).map(t => tagLine(m, t)).join(" · "); }
+function teamDoc(m){
+  const r = rep(m), sc = r.score || {}, tags = m.tags.filter(t => !t.sync), M = metrics(count(tags), sc), T = targets();
+  const tierCls = (k, v) => tierOf(k, v);
+  const worst = arr => { const o = ["rouge","orange","vert","or"]; const ts = arr.map(([k, v]) => tierOf(k, v)).filter(x => x !== "na"); return ts.length ? ts.sort((a, b) => o.indexOf(a) - o.indexOf(b))[0] : "na"; };
+  const tile = (t, big, sub, keys, extra) => { const ti = worst(keys); return `<div class="tile ${ti}"><span class="badge">${TIER_TXT[ti]}</span><h3>${esc(t)}</h3><div class="big">${big}</div><div class="sub">${sub}</div>${extra || ""}</div>`; };
+  const ind = (k, l, v) => `<div class="ind ${tierCls(k, v)}"><span><i></i>${l}</span><b>${fp(v)}</b></div>`;
+  const qs = PERIODS.filter(q => tags.some(t => t.q === q)), QM = qs.map(q => metrics(count(tags.filter(t => t.q === q))));
+  const row = (l, k, fn) => `<tr><td>${l}</td>${QM.map(x => { const v = fn(x); return `<td${k ? ` class="c ${tierOf(k, v.raw)}"` : ""}>${v.txt}</td>`; }).join("")}<td><b>${fn(M).txt}</b></td></tr>`;
+  const pts = kind => r[kind].filter(p => p.t || (p.clips || []).length).map((p, i) => `<div class="pt"><b>${i + 1}. ${esc(p.t || "")}</b>${(p.clips || []).length ? `<span class="clips">Clips : ${esc(clipsTxt(m, p.clips))}</span>` : ""}</div>`).join("") || `<p class="sub">À compléter.</p>`;
+  const scoreTxt = sc.us !== undefined && sc.us !== "" && sc.them !== undefined && sc.them !== "" ? `${sc.us} – ${sc.them}` : "";
+  return docShell("Rapport · " + m.name,
+    `<div class="head"><div><h1>${esc(m.name)}</h1><div class="sub">${esc(new Date(m.created).toLocaleDateString("fr-FR", { weekday:"long", day:"numeric", month:"long", year:"numeric" }))} · ${esc(teamOf(m).name)}</div></div><div class="score">${esc(scoreTxt)}</div></div>
+<h2>Les 4 piliers</h2><div class="tiles">
+${tile("1 · Prendre soin du ballon", f1(M.ratio), `${M.pd} PD · ${M.pb} PB · objectif ${f1(T.ratio.obj)}`, [["ratio", M.ratio]])}
+${tile("2 · Le rebond", fp(M.rd), `rebonds déf. pris · ${M.ro} rebonds off. · objectif ${T.rd.obj} %`, [["rd", M.rd]])}
+${tile("3 · L'adresse", M.pts + " pts", "marqués · " + M.fpr + " fautes provoquées", [["lf", M.lf], ["p2", M.p2], ["p3", M.p3]], ind("lf", "LF " + M.lfm + "/" + M.lfa, M.lf) + ind("p2", "2 pts " + M.p2m + "/" + M.p2a, M.p2) + ind("p3", "3 pts " + M.p3m + "/" + M.p3a, M.p3))}
+${tile("4 · Le mur défensif", M.enc == null ? "–" : M.enc + " pts", `encaissés · ${M.stop} stops · ${M.fc} fautes dont ${M.fe} évitables · objectif ${T.enc.obj} max`, [["enc", M.enc]])}
+</div>
+<h2>Le match par quart-temps</h2>${qs.length ? `<table><thead><tr><th></th>${qs.map(q => `<th>${q}</th>`).join("")}<th>Match</th></tr></thead><tbody>
+${row("Passes décisives / pertes", "ratio", x => ({ raw:x.ratio, txt:x.pd + " / " + x.pb }))}${row("Rebonds déf. pris", "rd", x => ({ raw:x.rd, txt:fp(x.rd) }))}${row("Rebonds offensifs", null, x => ({ txt:x.ro }))}${row("Points marqués (tags)", null, x => ({ txt:x.tagPts }))}${row("Points encaissés (tags)", null, x => ({ txt:x.tagEnc }))}${row("Stops défensifs", null, x => ({ txt:x.stop }))}${row("Fautes provoquées", null, x => ({ txt:x.fpr }))}${row("Fautes commises (dont évitables)", null, x => ({ txt:x.fc + (x.fe ? " (" + x.fe + ")" : "") }))}
+</tbody></table>` : ""}
+<div class="cols"><div><h2>Points positifs</h2>${pts("pos")}</div><div><h2>Points à corriger</h2>${pts("neg")}</div></div>
+<h2>Focus prochain match</h2><p>${esc(r.focus || "À compléter.").replace(/\n/g, "<br>")}</p>
+<p class="sub" style="margin-top:14px">Paliers : or = Élite, vert = Objectif, orange = Minimum, rouge = sous le minimum.</p>`);
+}
+function playersDoc(m){
+  const r = rep(m), ps = playersOf(m);
+  const body = ps.map(p => {
+    const a = metrics(count(m.tags.filter(t => !t.sync && t.p === p))), b = metrics(count(seasonTags(m, p))), pl = r.pl[p] || {};
+    const blk = (title, o) => `<div class="box"><b>${title}</b><p class="pt">${esc((o || {}).t || "À compléter.")}</p>${((o || {}).clips || []).length ? `<span class="clips">Clips : ${esc(clipsTxt(m, o.clips))}</span>` : ""}</div>`;
+    return `<div class="plpage"><div class="head"><div><h1>${esc(pname(m, p))}</h1><div class="sub">${esc(m.name)} · ${esc(new Date(m.created).toLocaleDateString("fr-FR"))}</div></div></div>
+<h2>Tes chiffres</h2>${plTable(a, b)}
+<h2>Ton match</h2>${blk("Point fort", pl.fort)}${blk("Axe de progrès", pl.prog)}<div class="box"><b>Objectif pour le prochain match</b><p class="pt">${esc(pl.obj || "À compléter.")}</p></div></div>`;
+  }).join("");
+  return docShell("Fiches joueurs · " + m.name, body || "<p>Aucun joueur tagué.</p>");
+}
+async function dlDoc(name, html){
+  if (await saveFile(name, html, "Fichier enregistré. Ouvre-le puis « Imprimer ou enregistrer en PDF ».")) return;
+  openModal("Rapport à enregistrer", "Le téléchargement n'est pas disponible ici. Copie ce texte dans un fichier nommé " + name + ", puis ouvre-le dans ton navigateur pour l'imprimer ou l'enregistrer en PDF.", html, name);
+}
+$("rDlTeam").addEventListener("click", () => { const m = cur(); if (m) dlDoc("rapport-" + slug(m.name) + ".html", teamDoc(m)); });
+$("rDlPlayers").addEventListener("click", () => { const m = cur(); if (m) dlDoc("fiches-joueurs-" + slug(m.name) + ".html", playersDoc(m)); });
+/* paliers dans Réglages */
+function renderTargets(){
+  const T = targets();
+  $("tgTable").innerHTML = `<thead><tr><th>Pilier</th><th>Indicateur</th><th>Minimum</th><th>Objectif</th><th>Élite</th></tr></thead><tbody>` +
+    Object.keys(TG_LABELS).map(k => `<tr><td>${TG_LABELS[k][0]}</td><td style="text-align:left;white-space:normal">${TG_LABELS[k][1]}${TG_LABELS[k][2] ? " (%)" : ""}</td>` +
+      ["min","obj","eli"].map(x => `<td><input type="number" step="${k === "ratio" ? "0.1" : "1"}" data-tg="${k}.${x}" value="${T[k][x]}" aria-label="${TG_LABELS[k][1]} ${x}"></td>`).join("") + `</tr>`).join("") + `</tbody>`;
+}
+$("tgSave").addEventListener("click", () => {
+  const t = {}; document.querySelectorAll("[data-tg]").forEach(i => { const [k, x] = i.dataset.tg.split("."); t[k] = t[k] || {}; const v = parseFloat(String(i.value).replace(",", ".")); if (!isNaN(v)) t[k][x] = v; });
+  S.cfg.targets = t; touchCfg(); renderTargets(); toast("Paliers enregistrés.");
+});
+$("tgReset").addEventListener("click", () => { S.cfg.targets = clone(DEFAULT_TARGETS); touchCfg(); renderTargets(); toast("Paliers proposés remis."); });
+
+/* ---------- dessin sur la vidéo ---------- */
+let drawMode = false, drawTool = "arrow", drawColor = "#ffd43b", curShape = null, shownShapes = [], drawShown = false;
+const DCOLORS = [["#ffd43b","Jaune"],["#ff4d4f","Rouge"],["#4dabf7","Bleu"],["#ffffff","Blanc"]];
+function curTag(){ const c = Q[qi] || (lastQ.length ? lastQ[lastQ.length - 1] : null); return c ? c.tag : null; }
+function contentRect(){
+  const v = $("vid"), W = v.clientWidth, H = v.clientHeight, vw = v.videoWidth || 16, vh = v.videoHeight || 9;
+  const s = Math.min(W / vw, H / vh), w = vw * s, h = vh * s; return { x:(W - w) / 2, y:(H - h) / 2, w, h };
+}
+function sizeCanvas(){
+  const v = $("vid"), cv = $("rpCanvas"), dpr = window.devicePixelRatio || 1;
+  cv.style.left = v.offsetLeft + "px"; cv.style.top = v.offsetTop + "px"; cv.style.width = v.clientWidth + "px"; cv.style.height = v.clientHeight + "px";
+  cv.width = Math.round(v.clientWidth * dpr); cv.height = Math.round(v.clientHeight * dpr); redraw();
+}
+function redraw(){
+  const cv = $("rpCanvas"), ctx = cv.getContext("2d"), dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  if (!drawShown && !curShape) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = contentRect(), P = p => [r.x + p[0] * r.w, r.y + p[1] * r.h], lw = Math.max(3, r.h * 0.007);
+  const list = (drawShown ? shownShapes : []).concat(curShape ? [curShape] : []);
+  list.forEach(sh => {
+    if (!sh.pts || sh.pts.length < 2) return;
+    ctx.strokeStyle = sh.color; ctx.fillStyle = sh.color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.shadowColor = "rgba(0,0,0,.65)"; ctx.shadowBlur = lw * 1.2; ctx.setLineDash([]);
+    const a = P(sh.pts[0]), b = P(sh.pts[sh.pts.length - 1]);
+    if (sh.type === "circle") { ctx.beginPath(); ctx.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) / 2 || 1, Math.abs(b[1] - a[1]) / 2 || 1, 0, 0, Math.PI * 2); ctx.stroke(); return; }
+    if (sh.type === "free") { ctx.beginPath(); sh.pts.forEach((p, i) => { const q = P(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); }); ctx.stroke(); return; }
+    if (sh.type === "pass") ctx.setLineDash([lw * 3, lw * 2.2]);
+    if (sh.type === "dribble") {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (L || 1), uy = (b[1] - a[1]) / (L || 1), nx = -uy, ny = ux;
+      const amp = lw * 2.2, wave = lw * 9, end = Math.max(0, L - lw * 4.5);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]);
+      for (let d = 0; d <= end; d += 2) { const k = Math.sin(d / wave * Math.PI * 2) * amp * Math.min(1, d / wave, (end - d) / wave + 0.15); ctx.lineTo(a[0] + ux * d + nx * k, a[1] + uy * d + ny * k); }
+      ctx.lineTo(b[0], b[1]); ctx.stroke();
+    } else { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    ctx.setLineDash([]);
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), hl = lw * 4.5;
+    if (sh.type === "screen") { const bl = lw * 5.5, px = -Math.sin(ang) * bl, py = Math.cos(ang) * bl; ctx.lineWidth = lw * 1.4; ctx.beginPath(); ctx.moveTo(b[0] + px, b[1] + py); ctx.lineTo(b[0] - px, b[1] - py); ctx.stroke(); return; }
+    ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - hl * Math.cos(ang - 0.45), b[1] - hl * Math.sin(ang - 0.45)); ctx.lineTo(b[0] - hl * Math.cos(ang + 0.45), b[1] - hl * Math.sin(ang + 0.45)); ctx.closePath(); ctx.fill();
+  });
+}
+function showDrawingFor(tag){ shownShapes = tag && tag.draw ? tag.draw.shapes.slice() : []; drawShown = shownShapes.length > 0 || drawMode; redraw(); }
+function hideDrawing(){ drawShown = false; curShape = null; redraw(); }
+function setDrawMode(on){
+  drawMode = on; const v = $("vid");
+  if (on) { v.pause(); const t = curTag(); shownShapes = t && t.draw && Math.abs(t.draw.at - v.currentTime) < 0.3 ? t.draw.shapes.slice() : []; drawShown = true; }
+  $("rpCanvas").classList.toggle("on", on); $("rpDraw").setAttribute("aria-pressed", String(on)); $("rpDrawTools").hidden = !on;
+  v.controls = !on; redraw();
+}
+function saveDrawing(){
+  const t = curTag(), m = cur(); if (!t || !m) return;
+  if (shownShapes.length) t.draw = { at:Math.round($("vid").currentTime * 100) / 100, shapes:shownShapes.slice() }; else delete t.draw;
+  touch(m); rpUpdate();
+}
+function normPt(e){ const cv = $("rpCanvas"), b = cv.getBoundingClientRect(), r = contentRect(); return [Math.min(1, Math.max(0, (e.clientX - b.left - r.x) / r.w)), Math.min(1, Math.max(0, (e.clientY - b.top - r.y) / r.h))]; }
+$("rpCanvas").addEventListener("pointerdown", e => { if (!drawMode) return; e.preventDefault(); $("rpCanvas").setPointerCapture(e.pointerId); curShape = { type:drawTool, color:drawColor, pts:[normPt(e)] }; });
+$("rpCanvas").addEventListener("pointermove", e => { if (!curShape) return; const p = normPt(e); if (curShape.type === "free") curShape.pts.push(p); else curShape.pts[1] = p; redraw(); });
+$("rpCanvas").addEventListener("pointerup", () => {
+  if (!curShape) return; const sh = curShape; curShape = null;
+  const a = sh.pts[0], b = sh.pts[sh.pts.length - 1]; if (sh.pts.length > 1 && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01) shownShapes.push(sh);
+  drawShown = true; redraw(); saveDrawing();
+});
+$("rpDraw").addEventListener("click", () => setDrawMode(!drawMode));
+$("rpUndoShape").addEventListener("click", () => { shownShapes.pop(); redraw(); saveDrawing(); });
+$("rpClearShapes").addEventListener("click", () => { shownShapes = []; redraw(); saveDrawing(); toast("Dessin effacé pour ce clip."); });
+$("rpFull").addEventListener("click", () => {
+  const box = document.querySelector(".pbox");
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  if (box.requestFullscreen) box.requestFullscreen().catch(() => toast("Le plein écran n'est pas disponible ici."));
+});
+document.addEventListener("fullscreenchange", () => { $("rpFull").textContent = document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"; setTimeout(sizeCanvas, 120); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || !playerOpen) return;
+  if (b.dataset.tool) { drawTool = b.dataset.tool; document.querySelectorAll("[data-tool]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
+  if (b.dataset.dcolor) { drawColor = b.dataset.dcolor; document.querySelectorAll("[data-dcolor]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); }
+});
+try { new ResizeObserver(() => { if (playerOpen) sizeCanvas(); }).observe($("vid")); } catch (e) { window.addEventListener("resize", () => { if (playerOpen) sizeCanvas(); }); }
+$("vid").addEventListener("loadedmetadata", () => { if (playerOpen) sizeCanvas(); });
+$("vid").addEventListener("play", () => { if (playerOpen) { if (drawMode) setDrawMode(false); hideDrawing(); } });
+$("vid").addEventListener("seeked", () => { if (!playerOpen || drawMode) return; const t = curTag(), v = $("vid"); if (v.paused && t && t.draw && Math.abs(t.draw.at - v.currentTime) < 0.12) showDrawingFor(t); else hideDrawing(); });
+document.addEventListener("keydown", e => {
+  if (!playerOpen) return; const tn = e.target && e.target.tagName; if (tn === "INPUT" && e.target.type !== "checkbox") return;
+  if (e.key === "d" || e.key === "D") { e.preventDefault(); setDrawMode(!drawMode); }
+  else if (drawMode && e.code === "Backspace") { e.preventDefault(); shownShapes.pop(); redraw(); saveDrawing(); }
+}, true);
+
+/* ---------- scouting ---------- */
+function isScout(m){ return !!(m && m.scout); }
+function scoutFams(){ const f = [...new Set(buttons().map(b => b.cat))]; return { att:f[0], def:f[1], pl:f[2], iss:f[3] }; }
+function tagV(m, t, an){ const v = vtime(m, t, an); return v == null ? t.t / 1000 : v; }
+function linkOutcomes(m){
+  const an = anchors(m), F = scoutFams(), res = {};
+  const items = m.tags.filter(t => !t.sync).map(t => ({ t, v:tagV(m, t, an) })).sort((a, b) => a.v - b.v);
+  let last = null;
+  items.forEach(x => {
+    if (x.t.cat === F.att || x.t.cat === F.def) last = x;
+    else if ((x.t.k === "OK" || x.t.k === "KO") && last && x.v - last.v <= 30 && !res[last.t.id]) res[last.t.id] = x.t.k;
+  });
+  return res;
+}
+function clipsOf(m, tags){ const an = anchors(m); return tags.map(t => { const v = vtime(m, t, an); return { tag:t, v, s:v == null ? null : Math.max(0, v - t.pre), e:v == null ? null : v + t.post }; }).sort((a, b) => (a.v || 0) - (b.v || 0)); }
+let playClipStore = {};
+function playBtn(m, key, tags, title){ playClipStore[key] = { tags:tags.map(t => t.id), title }; return tags.length ? `<button class="btn small" type="button" data-splay="${esc(key)}">Lire</button>` : ""; }
+function famTable(m, fam, out, word){
+  const tags = m.tags.filter(t => !t.sync && t.cat === fam), labels = [...new Set(tags.map(t => t.label))];
+  if (!labels.length) return `<tbody><tr><td class="hint">Rien de tagué dans cette famille.</td></tr></tbody>`;
+  const rows = labels.map(l => { const ts = tags.filter(t => t.label === l), ok = ts.filter(t => out[t.id] === "OK").length, ko = ts.filter(t => out[t.id] === "KO").length; return { l, ts, ok, ko }; }).sort((a, b) => b.ts.length - a.ts.length);
+  const tot = tags.length;
+  return `<thead><tr><th>Situation</th><th>Nb</th><th>Part</th><th>${word}</th><th>Échecs</th><th>Réussite</th><th></th></tr></thead><tbody>` + rows.map((r, i) => {
+    const eff = r.ok + r.ko ? Math.round(100 * r.ok / (r.ok + r.ko)) : null, cls = eff == null ? "" : eff >= 55 ? "good" : eff >= 40 ? "mid" : "low";
+    return `<tr><td>${esc(r.l)}</td><td>${r.ts.length}</td><td>${Math.round(100 * r.ts.length / tot)} %</td><td>${r.ok}</td><td>${r.ko}</td><td><span class="eff ${cls}">${eff == null ? "–" : eff + " %"}</span></td><td>${playBtn(m, fam + "|" + i, r.ts, r.l)}</td></tr>`;
+  }).join("") + `</tbody>`;
+}
+function renderScout(m){
+  playClipStore = {};
+  const r = rep(m), F = scoutFams(), out = linkOutcomes(m);
+  $("sTitle").innerHTML = esc(m.name) + `<span class="sctag">Scouting</span>`;
+  $("sSub").textContent = new Date(m.created).toLocaleDateString("fr-FR", { day:"numeric", month:"long", year:"numeric" }) + " · effectif suivi : " + teamOf(m).name;
+  $("sAtt").innerHTML = famTable(m, F.att, out, "Paniers");
+  $("sDef").innerHTML = famTable(m, F.def, out, "Paniers contre");
+  // joueurs
+  r.sp = r.sp || {};
+  const ptags = m.tags.filter(t => !t.sync && t.p), ps = [...new Set(ptags.map(t => t.p))].sort((a, b) => a - b);
+  $("sPlayers").innerHTML = ps.map(p => {
+    const ts = ptags.filter(t => t.p === p), cnt = {}; ts.forEach(t => cnt[t.label] = (cnt[t.label] || 0) + 1);
+    return `<div class="spl"><div><h3>${esc(pname(m, p))}</h3><div class="lbls">${Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(l => `<span>${esc(l)} ×${cnt[l]}</span>`).join("")}</div><div class="row" style="margin-top:6px">${playBtn(m, "p|" + p, ts, pname(m, p))}</div></div>` +
+      `<label class="f">Consigne défensive<textarea rows="3" data-rpath="sp.${esc(p)}.t" placeholder="Ex. : le pousser main gauche, ne jamais le laisser shooter">${esc((r.sp[p] || {}).t || "")}</textarea></label></div>`;
+  }).join("") || `<p class="hint">Aucun joueur adverse tagué avec son numéro. Crée un effectif à leur nom dans Réglages pour afficher les prénoms.</p>`;
+  // clés
+  r.keys = r.keys || [{}, {}, {}];
+  $("sKeys").innerHTML = r.keys.map((k, i) => `<div class="rpoint"><input type="text" data-rpath="keys.${i}.t" value="${esc(k.t || "")}" placeholder="Clé ${i + 1}" aria-label="Clé du match ${i + 1}">${clipPicker(m, "keys." + i + ".clips")}</div>`).join("");
+  // notes vocales
+  const notes = clipsOf(m, m.tags.filter(t => t.label === "Note vocale"));
+  $("sNotesPanel").hidden = !notes.length;
+  $("sNotes").innerHTML = notes.map((c, i) => `<li><time>${c.v == null ? "" : fmt(c.v)}</time><span style="flex:1">${esc(c.tag.n)}${c.tag.p ? " · " + esc(pname(m, c.tag.p)) : ""}</span>${playBtn(m, "n|" + i, [c.tag], "Note vocale")}</li>`).join("");
+  renderPlays(m);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-splay]"); if (!b) return; const m = cur(); if (!m) return;
+  const st = playClipStore[b.dataset.splay]; if (!st) return;
+  openPlayer(clipsOf(m, st.tags.map(id => m.tags.find(t => t.id === id)).filter(Boolean)), st.title);
+});
+
+/* ---------- planche demi-terrain ---------- */
+const BW = 500, BH = 470;
+function courtSVG(){
+  const L = 'stroke="#5b4a32" stroke-width="2.5" fill="none"';
+  return `<rect x="0" y="0" width="${BW}" height="${BH}" fill="#f1e2c4"/>` +
+    `<rect x="169" y="0" width="162" height="191" fill="#e6cfa3" ${L}/>` +
+    `<line x1="0" y1="2" x2="${BW}" y2="2" ${L}/><line x1="2" y1="0" x2="2" y2="462" ${L}/><line x1="498" y1="0" x2="498" y2="462" ${L}/><line x1="0" y1="462" x2="${BW}" y2="462" ${L}/>` +
+    `<circle cx="250" cy="191" r="59" ${L}/>` +
+    `<path d="M30 0 L30 88.5 A223 223 0 0 0 470 88.5 L470 0" ${L}/>` +
+    `<path d="M209 52 A41 41 0 0 0 291 52" ${L}/>` +
+    `<path d="M191 462 A59 59 0 0 1 309 462" ${L}/>` +
+    `<line x1="220" y1="40" x2="280" y2="40" stroke="#5b4a32" stroke-width="4"/>` +
+    `<circle cx="250" cy="52" r="9" fill="none" stroke="#d9480f" stroke-width="3"/>`;
+}
+function defaultTok(){
+  const o = { o1:[250,380], o2:[440,250], o3:[60,250], o4:[345,150], o5:[155,150] }, t = {};
+  Object.keys(o).forEach(k => { t[k] = o[k]; t["x" + k.slice(1)] = [o[k][0] + (250 - o[k][0]) * 0.15, o[k][1] - 34]; });
+  t.b = [262, 368]; return t;
+}
+function headPts(a, b, hl){ const ang = Math.atan2(b[1] - a[1], b[0] - a[0]); return [[b[0], b[1]], [b[0] - hl * Math.cos(ang - 0.42), b[1] - hl * Math.sin(ang - 0.42)], [b[0] - hl * Math.cos(ang + 0.42), b[1] - hl * Math.sin(ang + 0.42)]]; }
+function shapeSVG(sh, op){
+  const c = sh.color || "#17202a", w = 3.5, a = sh.pts[0], b = sh.pts[sh.pts.length - 1]; if (!a || !b) return "";
+  const st = `stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"${op ? ` opacity="${op}"` : ""}`;
+  const head = () => `<polygon points="${headPts(a, b, 14).map(p => p.join(",")).join(" ")}" fill="${c}"${op ? ` opacity="${op}"` : ""}/>`;
+  if (sh.type === "free") return `<polyline points="${sh.pts.map(p => p.join(",")).join(" ")}" ${st}/>`;
+  if (sh.type === "circle") return `<ellipse cx="${(a[0] + b[0]) / 2}" cy="${(a[1] + b[1]) / 2}" rx="${Math.abs(b[0] - a[0]) / 2 || 1}" ry="${Math.abs(b[1] - a[1]) / 2 || 1}" ${st}/>`;
+  if (sh.type === "screen") { const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), px = -Math.sin(ang) * 13, py = Math.cos(ang) * 13; return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${st}/><line x1="${b[0] + px}" y1="${b[1] + py}" x2="${b[0] - px}" y2="${b[1] - py}" ${st.replace(`stroke-width="${w}"`, 'stroke-width="5"')}/>`; }
+  if (sh.type === "dribble") {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / (L || 1), uy = (b[1] - a[1]) / (L || 1), end = Math.max(0, L - 14), pts = [];
+    for (let d = 0; d <= end; d += 2) { const k = Math.sin(d / 16 * Math.PI * 2) * 6 * Math.min(1, d / 16, (end - d) / 16 + 0.15); pts.push([a[0] + ux * d - uy * k, a[1] + uy * d + ux * k]); }
+    pts.push(b); return `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" ${st}/>` + head();
+  }
+  return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${st}${sh.type === "pass" ? ' stroke-dasharray="9 7"' : ""}/>` + head();
+}
+function tokSVG(tok, showDef){
+  let s = "";
+  if (showDef) [1,2,3,4,5].forEach(i => { const p = tok["x" + i]; if (p) s += `<g class="tok" data-tok="x${i}" transform="translate(${p[0]},${p[1]})"><circle r="16" fill="transparent"/><text text-anchor="middle" dy="7" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="22" fill="#c92a2a">X<tspan font-size="13" dy="4">${i}</tspan></text></g>`; });
+  [1,2,3,4,5].forEach(i => { const p = tok["o" + i]; if (p) s += `<g class="tok" data-tok="o${i}" transform="translate(${p[0]},${p[1]})"><circle r="15" fill="#ffffff" stroke="#17202a" stroke-width="2.5"/><text text-anchor="middle" dy="6.5" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="18" fill="#17202a">${i}</text></g>`; });
+  const b = tok.b; if (b) s += `<g class="tok" data-tok="b" transform="translate(${b[0]},${b[1]})"><circle r="7" fill="#f08c00" stroke="#7a4100" stroke-width="1.5"/></g>`;
+  return s;
+}
+function boardSVG(play, i, cls){ const st = play.steps[i]; return `<svg viewBox="0 0 ${BW} ${BH}" xmlns="http://www.w3.org/2000/svg"${cls ? ` class="${cls}"` : ""} role="img" aria-label="${esc((play.name || "Schéma") + " · étape " + (i + 1))}">${courtSVG()}${st.shapes.map(sh => shapeSVG(sh)).join("")}${tokSVG(st.tok, play.showDef)}<text x="12" y="452" font-family="Arial,sans-serif" font-size="16" font-weight="700" fill="#5b4a32">${i + 1}</text></svg>`; }
+function plays(m){ const r = rep(m); r.plays = r.plays || []; return r.plays; }
+let editPlay = null, bStep = 0, bTool = "move", bColor = "#17202a", bDrag = null, bShape = null, bAnim = null;
+function renderPlays(m){
+  const ps = plays(m);
+  $("sPlays").innerHTML = ps.map((p, i) => {
+    if (editPlay === p.id) return `<div class="play" data-pid="${esc(p.id)}">${playHead(m, p, i, true)}<div class="boardwrap"><div><svg id="board" viewBox="0 0 ${BW} ${BH}" xmlns="http://www.w3.org/2000/svg" class="${bTool === "move" ? "move" : "draw"}"><g id="bCourt">${courtSVG()}</g><g id="bShapes"></g><g id="bTmp"></g><g id="bToks"></g></svg></div>` +
+      `<div class="btools"><div class="chips" role="group" aria-label="Étapes">${p.steps.map((s, k) => `<button type="button" class="chip" data-bstep="${k}" aria-pressed="${k === bStep}">Étape ${k + 1}</button>`).join("")}</div>` +
+      `<div class="row"><button class="btn small primary" type="button" data-bnext="1">+ Étape suivante</button><button class="btn small" type="button" data-banim="1">Animer</button><button class="btn small ghost danger" type="button" data-bdelstep="1"${p.steps.length < 2 ? " disabled" : ""}>Supprimer l'étape</button></div>` +
+      `<div class="chips" role="group" aria-label="Outil">${[["move","Déplacer les pions"],["arrow","Déplacement ➝"],["pass","Passe - - ➝"],["dribble","Dribble ∿➝"],["screen","Écran ⊣"],["free","Crayon"]].map(([k, l]) => `<button type="button" class="chip" data-btool="${k}" aria-pressed="${bTool === k}">${l}</button>`).join("")}</div>` +
+      `<div class="chips" role="group" aria-label="Couleur du trait"><button type="button" class="chip" data-bcolor="#17202a" aria-pressed="${bColor === "#17202a"}">Trait attaque</button><button type="button" class="chip" data-bcolor="#c92a2a" aria-pressed="${bColor === "#c92a2a"}">Trait défense</button></div>` +
+      `<label class="rpfreeze"><input type="checkbox" data-bdef="1"${p.showDef ? " checked" : ""}> Afficher la défense (X)</label>` +
+      `<div class="row"><button class="btn small" type="button" data-bundo="1">Annuler le trait</button><button class="btn small" type="button" data-bclear="1">Effacer les traits</button></div>` +
+      `<label class="f">Explication<textarea rows="3" data-rpath="plays.${i}.note" placeholder="Ce qu'il faut retenir, comment on le défend">${esc(p.note || "")}</textarea></label>` +
+      `<div>${clipPicker(m, "plays." + i + ".clips")}</div></div></div></div>`;
+    return `<div class="play" data-pid="${esc(p.id)}">${playHead(m, p, i, false)}<div class="thumbs">${p.steps.map((s, k) => boardSVG(p, k)).join("")}</div>${p.note ? `<p style="margin:0">${esc(p.note)}</p>` : ""}${(p.clips || []).length ? clipPicker(m, "plays." + i + ".clips") : ""}</div>`;
+  }).join("") || `<p class="hint">Aucun schéma pour l'instant.</p>`;
+  if (editPlay) drawBoard();
+}
+function playHead(m, p, i, open){ return `<div class="row"><input type="text" data-rpath="plays.${i}.name" value="${esc(p.name || "")}" placeholder="Nom du système (ex. Horns, 5 Out…)" aria-label="Nom du schéma" style="flex:1 1 220px;font-family:var(--display);font-weight:700;font-size:20px">` +
+  `<button class="btn small${open ? " primary" : ""}" type="button" data-bedit="${esc(p.id)}">${open ? "Terminer" : "Modifier"}</button><button class="btn small ghost danger" type="button" data-bdel="${esc(p.id)}">Supprimer</button></div>`; }
+function scrollBoard(){ const el = document.querySelector('.play [id="board"]'); if (el && el.scrollIntoView) el.closest(".play").scrollIntoView({ block:"start", behavior:"auto" }); }
+function curPlay(){ const m = cur(); return m && editPlay ? plays(m).find(p => p.id === editPlay) : null; }
+function drawBoard(){
+  const p = curPlay(); if (!p || !$("board")) return; const st = p.steps[bStep];
+  $("bShapes").innerHTML = st.shapes.map(sh => shapeSVG(sh)).join(""); $("bTmp").innerHTML = bShape ? shapeSVG(bShape, 0.7) : ""; $("bToks").innerHTML = tokSVG(st.tok, p.showDef);
+}
+function bPt(e){ const svg = $("board"), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [Math.max(0, Math.min(BW, Math.round(q.x))), Math.max(0, Math.min(BH, Math.round(q.y)))]; }
+function nearTok(tok, pt, showDef, r){ let best = null, bd = r || 24; Object.keys(tok).forEach(k => { if (k === "b" || (!showDef && k[0] === "x")) return; const d = Math.hypot(tok[k][0] - pt[0], tok[k][1] - pt[1]); if (d < bd) { bd = d; best = k; } }); return best; }
+function saveBoard(){ const m = cur(); if (m) touch(m); }
+document.addEventListener("pointerdown", e => {
+  const svg = e.target.closest && e.target.closest("#board"); if (!svg) return; const p = curPlay(); if (!p || bAnim) return;
+  e.preventDefault(); svg.setPointerCapture(e.pointerId); const pt = bPt(e), st = p.steps[bStep];
+  if (bTool === "move") { const g = e.target.closest(".tok"); if (g) bDrag = { k:g.dataset.tok, dx:st.tok[g.dataset.tok][0] - pt[0], dy:st.tok[g.dataset.tok][1] - pt[1] }; return; }
+  const k = nearTok(st.tok, pt, p.showDef), start = k ? st.tok[k].slice() : pt;
+  bShape = { type:bTool, color:bColor, pts:[start, pt] };
+});
+document.addEventListener("pointermove", e => {
+  if (!bDrag && !bShape) return; const p = curPlay(); if (!p) return; const pt = bPt(e), st = p.steps[bStep];
+  if (bDrag) { st.tok[bDrag.k] = [pt[0] + bDrag.dx, pt[1] + bDrag.dy]; drawBoard(); return; }
+  if (bShape.type === "free") bShape.pts.push(pt); else bShape.pts[1] = pt; drawBoard();
+});
+document.addEventListener("pointerup", () => {
+  const p = curPlay(); if (!p) { bDrag = null; bShape = null; return; }
+  if (bDrag) { bDrag = null; saveBoard(); return; }
+  if (bShape) { const a = bShape.pts[0], b = bShape.pts[bShape.pts.length - 1]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 12) p.steps[bStep].shapes.push(bShape); bShape = null; drawBoard(); saveBoard(); }
+});
+function nextTok(p, st){
+  const tok = clone(st.tok); let ballTo = null;
+  st.shapes.forEach(sh => {
+    if (!["arrow","dribble","screen","pass"].includes(sh.type)) return; const a = sh.pts[0], b = sh.pts[sh.pts.length - 1];
+    const k = nearTok(st.tok, a, p.showDef, 6); if (!k) return;
+    if (sh.type === "pass") { ballTo = [b[0] + 12, b[1] - 10]; return; }
+    const ballWith = st.tok.b && Math.hypot(st.tok.b[0] - st.tok[k][0], st.tok.b[1] - st.tok[k][1]) < 26;
+    tok[k] = [b[0], b[1]];
+    if (ballWith) tok.b = [b[0] + (st.tok.b[0] - st.tok[k][0]), b[1] + (st.tok.b[1] - st.tok[k][1])];
+  });
+  if (ballTo) tok.b = ballTo;
+  return tok;
+}
+function animate(p){
+  if (p.steps.length < 2) { toast("Ajoute au moins une deuxième étape pour animer."); return; }
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0, t0 = null; const dur = reduce ? 1 : 1300, hold = reduce ? 900 : 500;
+  bAnim = true;
+  function frame(ts){
+    if (!$("board") || !bAnim) { bAnim = null; return; }
+    if (t0 == null) t0 = ts; const el = ts - t0, a = p.steps[i], b = p.steps[i + 1];
+    const k = Math.min(1, Math.max(0, (el - hold) / dur)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const tok = {}; Object.keys(a.tok).forEach(n => { const q = b.tok[n] || a.tok[n]; tok[n] = [a.tok[n][0] + (q[0] - a.tok[n][0]) * e, a.tok[n][1] + (q[1] - a.tok[n][1]) * e]; });
+    $("bShapes").innerHTML = a.shapes.map(sh => shapeSVG(sh, 1 - 0.6 * e)).join(""); $("bTmp").innerHTML = ""; $("bToks").innerHTML = tokSVG(tok, p.showDef);
+    if (k >= 1) { i++; t0 = ts; if (i >= p.steps.length - 1) { bAnim = null; bStep = p.steps.length - 1; renderReport(); return; } }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const d = b.dataset, m = cur(); if (!m || !isScout(m)) return;
+  if (b.id === "sAddPlay") { const p = { id:newId(), name:"", note:"", showDef:false, steps:[{ tok:defaultTok(), shapes:[] }], clips:[] }; plays(m).push(p); editPlay = p.id; bStep = 0; bTool = "arrow"; touch(m); renderReport(); scrollBoard(); return; }
+  if (d.bedit) { editPlay = editPlay === d.bedit ? null : d.bedit; bStep = 0; bAnim = null; renderReport(); if (editPlay) scrollBoard(); return; }
+  if (d.bdel) { if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirmer"; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.textContent = "Supprimer"; } }, 3000); return; } rep(m).plays = plays(m).filter(p => p.id !== d.bdel); if (editPlay === d.bdel) editPlay = null; touch(m); renderReport(); return; }
+  const p = curPlay(); if (!p) return;
+  if (d.bstep) { bStep = +d.bstep; bAnim = null; renderReport(); return; }
+  if (d.btool) { bTool = d.btool; renderReport(); return; }
+  if (d.bcolor) { bColor = d.bcolor; renderReport(); return; }
+  if (d.bnext) { const st = p.steps[bStep]; p.steps.splice(bStep + 1, 0, { tok:nextTok(p, st), shapes:[] }); bStep++; touch(m); renderReport(); return; }
+  if (d.bdelstep) { if (p.steps.length < 2) return; p.steps.splice(bStep, 1); bStep = Math.max(0, bStep - 1); touch(m); renderReport(); return; }
+  if (d.bundo) { p.steps[bStep].shapes.pop(); drawBoard(); saveBoard(); return; }
+  if (d.bclear) { p.steps[bStep].shapes = []; drawBoard(); saveBoard(); return; }
+  if (d.banim) { bStep = 0; animate(p); return; }
+});
+document.addEventListener("change", e => { if (!e.target.dataset || !e.target.dataset.bdef) return; const p = curPlay(); if (!p) return; p.showDef = e.target.checked; drawBoard(); saveBoard(); });
+/* export scouting */
+function scoutDoc(m){
+  const r = rep(m), F = scoutFams(), out = linkOutcomes(m);
+  const tbl = (fam, word) => { const tags = m.tags.filter(t => !t.sync && t.cat === fam), labels = [...new Set(tags.map(t => t.label))]; if (!labels.length) return "<p class='sub'>Rien de tagué.</p>";
+    return `<table><thead><tr><th>Situation</th><th>Nb</th><th>Part</th><th>${word}</th><th>Échecs</th><th>Réussite</th></tr></thead><tbody>` + labels.map(l => { const ts = tags.filter(t => t.label === l), ok = ts.filter(t => out[t.id] === "OK").length, ko = ts.filter(t => out[t.id] === "KO").length; return { l, n:ts.length, ok, ko }; }).sort((a, b) => b.n - a.n)
+      .map(x => `<tr><td>${esc(x.l)}</td><td>${x.n}</td><td>${Math.round(100 * x.n / tags.length)} %</td><td>${x.ok}</td><td>${x.ko}</td><td><b>${x.ok + x.ko ? Math.round(100 * x.ok / (x.ok + x.ko)) + " %" : "–"}</b></td></tr>`).join("") + `</tbody></table>`; };
+  const ptags = m.tags.filter(t => !t.sync && t.p), ps = [...new Set(ptags.map(t => t.p))].sort((a, b) => a - b);
+  const players = ps.map(p => { const cnt = {}; ptags.filter(t => t.p === p).forEach(t => cnt[t.label] = (cnt[t.label] || 0) + 1); const c = ((r.sp || {})[p] || {}).t;
+    return `<div class="box"><b>${esc(pname(m, p))}</b> <span class="sub">${Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).map(l => esc(l) + " ×" + cnt[l]).join(" · ")}</span>${c ? `<p class="pt">Consigne : ${esc(c)}</p>` : ""}</div>`; }).join("") || "<p class='sub'>Aucun joueur tagué.</p>";
+  const pl = plays(m).map(p => `<div class="box" style="page-break-inside:avoid;break-inside:avoid"><b style="font-size:16px">${esc(p.name || "Schéma")}</b>${p.note ? `<p class="pt">${esc(p.note)}</p>` : ""}<div style="display:flex;flex-wrap:wrap;gap:8px">${p.steps.map((s, k) => `<div style="width:31%">${boardSVG(p, k)}</div>`).join("")}</div></div>`).join("") || "<p class='sub'>Aucun schéma.</p>";
+  const keys = (r.keys || []).filter(k => k.t).map((k, i) => `<div class="pt"><b>${i + 1}. ${esc(k.t)}</b>${(k.clips || []).length ? `<span class="clips">Clips : ${esc(clipsTxt(m, k.clips))}</span>` : ""}</div>`).join("") || "<p class='sub'>À compléter.</p>";
+  return docShell("Scouting · " + m.name, `<div class="head"><div><h1>Scouting · ${esc(m.name)}</h1><div class="sub">${esc(new Date(m.created).toLocaleDateString("fr-FR"))}</div></div></div>
+<h2>3 clés du match</h2>${keys}
+<div class="cols"><div><h2>Leur attaque</h2>${tbl(F.att, "Paniers")}</div><div><h2>Leur défense</h2>${tbl(F.def, "Paniers contre")}</div></div>
+<h2>Joueurs à surveiller</h2>${players}
+<h2>Leurs plays</h2>${pl}`);
+}
+$("sDl").addEventListener("click", () => { const m = cur(); if (m) dlDoc("scouting-" + slug(m.name) + ".html", scoutDoc(m)); });
+$("scoutSave").addEventListener("click", () => { const txt = $("scoutText").value; S.cfg.scoutText = txt.trim() ? txt : DEFAULT_SCOUT; touchCfg(); renderAll(); toast("Boutons de scouting enregistrés."); });
+$("scoutReset").addEventListener("click", () => { $("scoutText").value = DEFAULT_SCOUT; toast("Liste par défaut affichée. Appuie sur Enregistrer pour l'appliquer."); });
+$("mType").addEventListener("change", e => { const m = cur(); if (!m) return; m.scout = e.target.value === "scout"; touch(m); renderAll(); toast(m.scout ? "Ce match est maintenant un scouting." : "Ce match est maintenant un match de ton équipe."); });
+
+/* ---------- plein écran vidéo ---------- */
+function isBig(){ return $("vStage").classList.contains("big"); }
+function fsVideo(){
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+  if (isBig()) { $("vStage").classList.remove("big"); document.body.classList.remove("bigvid"); bigChanged(); return; }
+  if (!$("vid").src) { toast("Charge d'abord la vidéo."); return; }
+  $("vStage").classList.add("big"); document.body.classList.add("bigvid"); bigChanged();
+}
+function bigChanged(){ const on = isBig(); $("btnFullV").textContent = on ? "Quitter le grand écran" : "Grand écran"; $("hudExit").textContent = on ? "Quitter le grand écran" : "Quitter le plein écran"; syncHud(); }
+let hudTimer = null;
+function syncHud(){
+  if (!isBig() && document.fullscreenElement !== $("vStage")) return;
+  $("hudHeard").innerHTML = $("vHeard").innerHTML;
+  $("hudBuf").textContent = $("vbuf").textContent;
+  $("hudList").innerHTML = Array.from($("vrecent").children).slice(0, 2).map(li => li.outerHTML).join("");
+  $("vHud").classList.add("fresh"); clearTimeout(hudTimer); hudTimer = setTimeout(() => $("vHud").classList.remove("fresh"), 6000);
+  const on = $("vMic").getAttribute("aria-pressed") === "true";
+  $("hudMic").setAttribute("aria-pressed", String(on)); $("hudMic").textContent = on ? "J'écoute · couper" : "Micro";
+  $("hudMic").hidden = $("vMic").hidden;
+}
+try { const mo = new MutationObserver(syncHud); ["vHeard","vbuf","vrecent","vMic"].forEach(id => mo.observe($(id), { childList:true, subtree:true, characterData:true, attributes:true })); } catch (e) {}
+$("btnFullV").addEventListener("click", fsVideo);
+$("hudExit").addEventListener("click", fsVideo);
+$("hudMic").addEventListener("click", () => $("vMic").click());
+document.addEventListener("fullscreenchange", syncHud);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && isBig() && !playerOpen) { e.preventDefault(); fsVideo(); } }, true);
+$("vid").addEventListener("dblclick", e => { if ($("v-video").hidden || playerOpen) return; e.preventDefault(); fsVideo(); });
+
+/* ---------- sauvegarde complète ---------- */
+function fullBackup(){ const matches = {}; Object.values(S.matches).forEach(m => { if (!m.demo) matches[m.id] = m; }); return JSON.stringify({ app:"tag-match-basket", version:1, exported:new Date().toISOString(), cfg:S.cfg, matches }); }
+$("fullExp").addEventListener("click", async () => {
+  const data = fullBackup(), name = "tag-match-sauvegarde-" + new Date().toISOString().slice(0, 10) + ".json";
+  if (!(await saveFile(name, data, "Sauvegarde complète enregistrée."))) openModal("Sauvegarde complète", "Copie ce texte dans un fichier nommé " + name + " pour le garder.", data, name);
+});
+$("fullImp").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result); if (!d || d.app !== "tag-match-basket" || !d.matches) throw 0;
+      let n = 0; Object.values(d.matches).forEach(m => { if (!m || !m.id || !Array.isArray(m.tags)) return; const loc = S.matches[m.id]; if (!loc || loc.demo || (m.updated || 0) > (loc.updated || 0)) { S.matches[m.id] = m; dirty.add(m.id); n++; } });
+      if (d.cfg && (!S.cfg.updated || (d.cfg.updated || 0) > (S.cfg.updated || 0))) { S.cfg = d.cfg; dirty.add("_config"); }
+      if (S.matches.exemple && S.matches.exemple.demo && n) { delete S.matches.exemple; if (S.cur === "exemple") S.cur = null; }
+      saveLocal(); scheduleFlush(); renderAll(); toast(n + (n > 1 ? " matchs importés." : " match importé.") + " Réglages repris s'ils étaient plus récents.");
+    } catch (x) { toast("Ce fichier n'est pas une sauvegarde complète de Tag Match."); }
+  };
+  r.readAsText(f); e.target.value = "";
+});
+if (STANDALONE && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ---------- démarrage ---------- */
+loadLocal();
+if (!S.cfg.updated) S.cfg.text = DEFAULT_BUTTONS;
+else if (!/\|\s*INT\s*$/im.test(S.cfg.text) && /\|\s*STOP\s*$/im.test(S.cfg.text)) { S.cfg.text = S.cfg.text.replace(/^(.*\|\s*STOP\s*)$/im, "$1\n4 · Mur défensif | Interception | 6 | 4 | INT"); S.cfg.updated = Date.now(); dirty.add("_config"); }
+if (S.cfg.updated && !/\|\s*(FPR|FC|FE)\s*$/im.test(S.cfg.text)) { S.cfg.text = S.cfg.text.replace(/\s*$/, "") + "\n3 · Adresse | Faute provoquée | 8 | 3 | FPR\n4 · Mur défensif | Faute commise | 8 | 3 | FC\n4 · Mur défensif | Faute évitable | 10 | 3 | FE"; S.cfg.updated = Date.now(); dirty.add("_config"); }
+if (S.matches.exemple && S.matches.exemple.demo) { const was = S.cur === "exemple" || !cur(); const keep = S.cur; seedDemo(); if (!was) S.cur = keep; saveLocal(); }
+if (!liveMatches().length) { seedDemo(); saveLocal(); }
+renderAll(); route(); tickClock(); setInterval(tickClock, 500);
+initCloud();
+</script>
+</body>
+</html>
