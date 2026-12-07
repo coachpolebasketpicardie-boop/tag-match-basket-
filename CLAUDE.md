@@ -14,13 +14,22 @@ Outil de Yohann, coach U15 (basket, NMU15 Élite). Il tague les matchs depuis le
 
 ## Sections du script (repères `/* ---------- nom ---------- */`)
 
-stockage · synchronisation · configuration des boutons · tags · rendu · navigation · actions banc · tagging vidéo · tagging à la voix · vidéo · exports · réglages · rapport · dessin sur la vidéo · scouting · planche demi-terrain · plein écran vidéo · sauvegarde complète · démarrage
+stockage · synchronisation · configuration des boutons · tags · rendu · navigation · actions banc · tagging vidéo · tagging à la voix · vidéo · exports · réglages · rapport · dessin sur la vidéo · scouting · planche demi-terrain · plein écran vidéo · sauvegarde complète · plusieurs fichiers vidéo · démarrage
+
+## Plusieurs fichiers vidéo (un par quart-temps)
+
+- `PL` (playlist) : `files`, `urls`, `durs`, `offs` (début de chaque fichier sur la ligne de temps globale), `idx` (fichier affiché).
+- `currentTime` et `duration` de l'élément `#vid` sont redéfinis **sur l'instance** pour parler en temps global : tout le reste du code (tags, clips, calage, rapport, dessin) ignore qu'il y a plusieurs fichiers. Le changement de fichier se fait dans `plSwitch`, l'enchaînement automatique sur `ended`.
+- Pendant un changement de fichier, `PL.switching` est vrai : les écouteurs `loadedmetadata` doivent l'ignorer.
+- Option « Chaque fichier = un quart-temps » (`PL.asQ`) : la période d'un tag posé sur la vidéo vient du fichier (`plQuarter()`).
+- L'ordre des fichiers est retenu par match (`m.vfiles`) : les temps des tags dépendent de cet ordre et des durées, il faut recharger les mêmes fichiers.
+- La barre de lecture native affiche le temps du fichier courant, pas le temps global.
 
 ## Modèle de données (localStorage `tagmatch.v1`)
 
 ```
 S = { matches: {id: Match}, cur: id, cfg: { text, scoutText, teams[], targets, updated } }
-Match = { id, name, team, scout?, created, updated, period, pausedAt?, pauseMs?, between?, ended?, lastV?, tags[], report? }
+Match = { id, name, team, scout?, created, updated, period, pausedAt?, pauseMs?, between?, ended?, lastV?, vfiles?, tags[], report? }
 Tag = { id, t (ms, horloge du match), q (QT1…QT4, Prol.), cat, label, k (code stats), p (n° joueur), n (note),
         pre, post (s de clip), sync? (top synchro / repère), mark? (repère Fin QT / Fin du match),
         a? + v (point de calage : tag posé à v secondes dans la vidéo), src:"v" + v (tag posé directement sur la vidéo), draw? {at, shapes[]} }

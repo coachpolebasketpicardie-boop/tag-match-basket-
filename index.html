@@ -122,6 +122,11 @@ body.bigvid{overflow:hidden}
 .hudlist li{background:rgba(0,0,0,.55);border-radius:8px;padding:6px 12px;font-size:22px;display:flex;gap:12px}
 .hudlist li time{font-variant-numeric:tabular-nums;color:#ced4da}
 .hudlist li.hint{display:none}
+.plbox{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--raised)}
+.pllist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.pllist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pllist .plname{flex:1 1 160px;overflow-wrap:anywhere;font-size:14px}
+.pllist .plmv{display:flex;gap:2px}
 .vdiag{border-left:5px solid var(--warn);background:var(--raised);border-radius:8px;padding:10px 12px;font-size:15px;white-space:pre-wrap}
 .vdiag.ok{border-left-color:var(--ok)} .vdiag.bad{border-left-color:var(--bad)}
 .vtag{gap:8px}
@@ -334,10 +339,15 @@ ol.steps{margin:0;padding-left:20px;max-width:65ch;display:flex;flex-direction:c
       <div class="vleft" style="display:flex;flex-direction:column;gap:12px">
         <div class="panel">
           <div class="novid" id="novid">
-            <p style="margin:0 0 10px">Choisis le fichier vidéo du match sur cet ordinateur. Il reste sur ta machine, rien n'est envoyé.</p>
+            <p style="margin:0 0 10px">Choisis la vidéo du match, ou ses 4 fichiers de quarts-temps d'un coup. Elle reste sur ta machine, rien n'est envoyé.</p>
             <label class="btn primary" for="fileVid" style="display:inline-flex;align-items:center">Charger la vidéo</label>
           </div>
           <div class="vdiag" id="vidDiag" role="status" hidden></div>
+          <div class="plbox" id="plBox" hidden>
+            <div class="row" style="justify-content:space-between"><b>Fichiers enchaînés</b><label class="rpfreeze"><input type="checkbox" id="plAsQ" checked> Chaque fichier = un quart-temps</label></div>
+            <ol class="pllist" id="plList"></ol>
+            <p class="hint" style="margin:0">Touche un quart pour y aller. Si l'ordre n'est pas le bon, utilise ▲ ▼ : il sera retenu pour ce match.</p>
+          </div>
           <div class="vstage" id="vStage">
             <video id="vid" controls playsinline preload="metadata" hidden></video>
             <div class="hud" id="vHud" aria-live="polite">
@@ -350,7 +360,7 @@ ol.steps{margin:0;padding-left:20px;max-width:65ch;display:flex;flex-direction:c
               <ul class="hudlist" id="hudList"></ul>
             </div>
           </div>
-          <input type="file" id="fileVid" accept="video/*,.mp4,.m4v,.mov,.mts,.m2ts,.mkv,.avi,.webm" style="position:absolute;left:-9999px">
+          <input type="file" id="fileVid" multiple accept="video/*,.mp4,.m4v,.mov,.mts,.m2ts,.mkv,.avi,.webm" style="position:absolute;left:-9999px">
           <div class="row" id="vidBar" hidden>
             <label class="btn small" for="fileVid" style="display:inline-flex;align-items:center">Changer de vidéo</label>
             <button class="btn small" type="button" data-seek="-5">−5 s</button>
@@ -1125,7 +1135,7 @@ function vTag(i){
   if (!v.src) { toast("Charge d'abord la vidéo."); return; }
   const b = buttons()[i]; if (!b) return;
   const vt = Math.round(v.currentTime * 100) / 100;
-  const tag = addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p:vNextPlayer, src:"v", v:vt, t:wallFromVideo(m, vt) });
+  const tag = addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p:vNextPlayer, src:"v", v:vt, t:wallFromVideo(m, vt), q:plQuarter() || m.period || "QT1" });
   const el = document.querySelector('[data-vpad="' + i + '"]'); if (el) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 250); }
   vNextPlayer = ""; vbuf = ""; showBuf(); renderBanc(); renderVideo();
   toast(b.label + (tag.p ? " · n° " + tag.p : "") + " · " + fmt(vt), () => { removeTag(m, tag.id); renderBanc(); renderVideo(); });
@@ -1269,9 +1279,9 @@ function applyVoice(text, at){
   for (const r of res) {
     if (r.undo) { const last = m.tags.filter(t => !t.sync).slice(-1)[0]; if (last) { removeTag(m, last.id); done.push("annulé : " + last.label); } continue; }
     const vt = Math.round(at * 100) / 100, p = r.p || vNextPlayer;
-    if (r.note) { addTag(m, { cat:"Notes", label:"Note vocale", n:r.text, p, pre:10, post:4, src:"v", v:vt, t:wallFromVideo(m, vt) }); done.push({ note:r.text }); continue; }
+    if (r.note) { addTag(m, { cat:"Notes", label:"Note vocale", n:r.text, p, pre:10, post:4, src:"v", v:vt, t:wallFromVideo(m, vt), q:plQuarter() || m.period || "QT1" }); done.push({ note:r.text }); continue; }
     const b = buttons()[r.i];
-    addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p, n:r.text, src:"v", v:vt, t:wallFromVideo(m, vt) });
+    addTag(m, { cat:b.cat, label:b.label, k:b.k, pre:b.pre, post:b.post, p, n:r.text, src:"v", v:vt, t:wallFromVideo(m, vt), q:plQuarter() || m.period || "QT1" });
     done.push(b.label + (p ? " · " + pname(m, p) : ""));
   }
   vNextPlayer = ""; vbuf = ""; showBuf(); renderBanc(); renderVideo();
@@ -1284,21 +1294,15 @@ let vidTimer = null;
 function diag(txt, cls){ const d = $("vidDiag"); d.textContent = txt; d.className = "vdiag" + (cls ? " " + cls : ""); d.hidden = !txt; }
 function sizeTxt(b){ return b > 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " Go" : Math.round(b / 1e6) + " Mo"; }
 $("fileVid").addEventListener("change", e => {
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  const v = $("vid"); if (v.src) { try { URL.revokeObjectURL(v.src); } catch (x) {} }
-  const ext = (f.name.split(".").pop() || "").toLowerCase();
-  videoName = f.name; $("vidName").textContent = f.name + " · " + sizeTxt(f.size);
-  v.hidden = false; $("novid").hidden = true; $("vidBar").hidden = false;
-  if (["mts","m2ts","avi","mkv"].includes(ext)) diag("Fichier ." + ext + " : la plupart des navigateurs ne savent pas lire ce format. Si l'image n'apparaît pas, convertis-le en MP4.\n" + CONVERT, "");
-  else diag("Chargement de " + f.name + " (" + sizeTxt(f.size) + ")…", "");
-  clearTimeout(vidTimer);
-  vidTimer = setTimeout(() => { if (!v.duration) diag("La vidéo ne se charge pas après 20 secondes. Le format n'est sans doute pas lu par ce navigateur" + (f.size > 4e9 ? ", ou le fichier est trop lourd pour cet appareil" : "") + ".\n" + CONVERT, "bad"); }, 20000);
-  v.src = URL.createObjectURL(f); v.load();
-  e.target.value = "";
+  const fs = Array.from(e.target.files || []); e.target.value = ""; if (!fs.length) return;
+  plLoad(fs);
 });
+
 $("vid").addEventListener("loadedmetadata", () => {
+  if (PL.switching) return;
   const v = $("vid"); clearTimeout(vidTimer);
   if (!v.videoWidth) diag("Le son est lu mais pas l'image : la vidéo est sans doute encodée en H.265 (HEVC), que ce navigateur ne lit pas.\n" + CONVERT, "bad");
+  else if (plMulti()) diag(PL.files.length + " fichiers enchaînés : " + fmt(plTotal()) + " au total, " + v.videoWidth + "×" + v.videoHeight + ".", "ok");
   else diag("Vidéo prête : " + fmt(v.duration) + ", " + v.videoWidth + "×" + v.videoHeight + ".", "ok");
 });
 
@@ -1314,7 +1318,7 @@ function savePos(force){
   m.lastV = Math.round(v.currentTime);
   if (force || Date.now() - lastSave > 15000) { lastSave = Date.now(); touch(m); } else saveLocal();
 }
-$("vid").addEventListener("loadedmetadata", () => { renderResume(); const m = cur(); if (m && m.lastV > 10) toast("Tu t'étais arrêté à " + fmt(m.lastV) + " sur ce match."); });
+$("vid").addEventListener("loadedmetadata", () => { if (PL.switching) return; renderResume(); const m = cur(); if (m && m.lastV > 10) toast("Tu t'étais arrêté à " + fmt(m.lastV) + " sur ce match."); });
 $("vid").addEventListener("pause", () => { savePos(true); renderResume(); });
 $("vid").addEventListener("seeked", renderResume);
 $("btnResumeV").addEventListener("click", () => { const m = cur(), v = $("vid"); if (!m) return; v.currentTime = m.lastV; $("btnResumeV").hidden = true; });
@@ -1367,9 +1371,15 @@ function doExport(kind){
     openModal("Liste des clips", "Tableau des clips de la sélection, lisible dans Excel ou LibreOffice.", "﻿" + rows.join("\r\n"), base + "-clips.csv"); return;
   }
   if (kind === "ffmpeg") {
-    const file = (videoName || "match.mp4").replace(/'/g, "'\\''");
-    const lines = ["ffconcat version 1.0"]; list.forEach(c => { lines.push("file '" + file + "'", "inpoint " + c.s.toFixed(2), "outpoint " + c.e.toFixed(2)); });
-    openModal("Montage ffmpeg", "Enregistre ce fichier dans le même dossier que la vidéo (" + (videoName || "match.mp4") + "), puis lance dans un terminal ouvert sur ce dossier :\n\nRapide, coupes à l'image clé la plus proche :\nffmpeg -f concat -safe 0 -i " + base + "-montage.txt -c copy " + base + "-montage.mp4\n\nPrécis à l'image, plus lent :\nffmpeg -f concat -safe 0 -i " + base + "-montage.txt -c:v libx264 -crf 20 -c:a aac " + base + "-montage.mp4", lines.join("\n") + "\n", base + "-montage.txt");
+    const q = n => String(n).replace(/'/g, "'\\''");
+    const lines = ["ffconcat version 1.0"];
+    list.forEach(c => {
+      if (!plMulti()) { lines.push("file '" + q(videoName || "match.mp4") + "'", "inpoint " + c.s.toFixed(2), "outpoint " + c.e.toFixed(2)); return; }
+      const i = plIndexAt(c.s), a = c.s - PL.offs[i], b = Math.min(c.e - PL.offs[i], PL.durs[i]);
+      lines.push("file '" + q(PL.files[i].name) + "'", "inpoint " + a.toFixed(2), "outpoint " + b.toFixed(2));
+      if (c.e > PL.offs[i] + PL.durs[i] && i + 1 < PL.files.length) lines.push("file '" + q(PL.files[i + 1].name) + "'", "inpoint 0.00", "outpoint " + Math.min(c.e - PL.offs[i + 1], PL.durs[i + 1]).toFixed(2));
+    });
+    openModal("Montage ffmpeg", "Enregistre ce fichier dans le même dossier que " + (plMulti() ? "les " + PL.files.length + " fichiers vidéo" : "la vidéo (" + (videoName || "match.mp4") + ")") + ", puis lance dans un terminal ouvert sur ce dossier :\n\nRapide, coupes à l'image clé la plus proche :\nffmpeg -f concat -safe 0 -i " + base + "-montage.txt -c copy " + base + "-montage.mp4\n\nPrécis à l'image, plus lent :\nffmpeg -f concat -safe 0 -i " + base + "-montage.txt -c:v libx264 -crf 20 -c:a aac " + base + "-montage.mp4", lines.join("\n") + "\n", base + "-montage.txt");
   }
 }
 $("modalClose").addEventListener("click", () => { $("modal").hidden = true; });
@@ -2014,6 +2024,98 @@ $("fullImp").addEventListener("change", e => {
   r.readAsText(f); e.target.value = "";
 });
 if (STANDALONE && "serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ---------- plusieurs fichiers vidéo (un par quart-temps) ---------- */
+const PL = { files:[], urls:[], durs:[], offs:[], idx:0, pending:null, switching:false, tok:0, asQ:true };
+try { PL.asQ = localStorage.getItem("tagmatch.asq") !== "0"; } catch (e) {}
+function plMulti(){ return PL.files.length > 1; }
+function plTotal(){ const n = PL.durs.length; return n ? PL.offs[n - 1] + PL.durs[n - 1] : 0; }
+function plIndexAt(g){ for (let i = PL.offs.length - 1; i >= 0; i--) if (g >= PL.offs[i] - 0.001) return i; return 0; }
+function plOffsets(){ let o = 0; PL.offs = PL.durs.map(d => { const r = o; o += d || 0; return r; }); }
+function plQuarter(){ return plMulti() && PL.asQ ? PERIODS[Math.min(PL.idx, PERIODS.length - 1)] : null; }
+const CT_DESC = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "currentTime");
+const DU_DESC = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "duration");
+(function(){
+  const v = $("vid");
+  Object.defineProperty(v, "currentTime", { configurable:true,
+    get(){ if (!plMulti()) return CT_DESC.get.call(v); if (PL.pending != null) return PL.pending; return PL.offs[PL.idx] + CT_DESC.get.call(v); },
+    set(g){
+      if (!plMulti()) { CT_DESC.set.call(v, g); return; }
+      g = Math.max(0, Math.min(+g || 0, plTotal() - 0.05)); const i = plIndexAt(g);
+      if (i !== PL.idx || PL.switching) plSwitch(i, g, !v.paused); else CT_DESC.set.call(v, g - PL.offs[i]);
+    } });
+  Object.defineProperty(v, "duration", { configurable:true, get(){ return plMulti() ? plTotal() : DU_DESC.get.call(v); } });
+})();
+function plSwitch(i, g, play){
+  const v = $("vid"), rate = v.playbackRate, tok = ++PL.tok;
+  PL.pending = g; PL.idx = i; PL.switching = true;
+  v.addEventListener("loadedmetadata", () => {
+    if (tok !== PL.tok) return;
+    try { CT_DESC.set.call(v, Math.max(0, PL.pending - PL.offs[i])); } catch (e) {}
+    v.playbackRate = rate; PL.pending = null; PL.switching = false;
+    if (play) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+    plRender();
+  }, { once:true });
+  v.src = PL.urls[i]; v.load(); plRender();
+}
+$("vid").addEventListener("ended", () => { if (plMulti() && PL.idx < PL.files.length - 1 && !PL.switching) plSwitch(PL.idx + 1, PL.offs[PL.idx + 1], true); });
+function probeDur(u){
+  return new Promise(res => {
+    const t = document.createElement("video"); let done = false;
+    const fin = d => { if (done) return; done = true; t.removeAttribute("src"); try { t.load(); } catch (e) {} res(d); };
+    t.preload = "metadata"; t.muted = true; t.onloadedmetadata = () => fin(t.duration); t.onerror = () => fin(NaN);
+    setTimeout(() => fin(NaN), 20000); t.src = u;
+  });
+}
+function plOrderFor(m, files){
+  const saved = m && Array.isArray(m.vfiles) ? m.vfiles : null, names = files.map(f => f.name);
+  if (saved && saved.length === names.length && saved.every(n => names.includes(n))) return saved.map(n => files.find(f => f.name === n));
+  return files.slice().sort((a, b) => a.name.localeCompare(b.name, "fr", { numeric:true, sensitivity:"base" }));
+}
+async function plLoad(files){
+  const v = $("vid"), m = cur();
+  PL.urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (x) {} });
+  if (v.src && !PL.urls.includes(v.src)) { try { URL.revokeObjectURL(v.src); } catch (x) {} }
+  PL.files = plOrderFor(m, files); PL.urls = PL.files.map(f => URL.createObjectURL(f)); PL.idx = 0; PL.pending = null; PL.switching = false; PL.tok++;
+  PL.durs = PL.files.map(() => 0); PL.offs = PL.files.map(() => 0);
+  const total = PL.files.reduce((a, f) => a + f.size, 0);
+  videoName = PL.files[0].name;
+  $("vidName").textContent = PL.files.length > 1 ? PL.files.length + " fichiers · " + sizeTxt(total) : PL.files[0].name + " · " + sizeTxt(total);
+  v.hidden = false; $("novid").hidden = true; $("vidBar").hidden = false;
+  const bad = PL.files.map(f => (f.name.split(".").pop() || "").toLowerCase()).find(x => ["mts","m2ts","avi","mkv"].includes(x));
+  if (bad) diag("Fichier ." + bad + " : la plupart des navigateurs ne savent pas lire ce format. Si l'image n'apparaît pas, convertis-le en MP4.\n" + CONVERT, "");
+  else diag(PL.files.length > 1 ? "Lecture des " + PL.files.length + " fichiers…" : "Chargement de " + PL.files[0].name + " (" + sizeTxt(total) + ")…", "");
+  if (PL.files.length > 1) {
+    PL.durs = await Promise.all(PL.urls.map(probeDur));
+    const ko = PL.files.filter((f, i) => !(PL.durs[i] > 0));
+    if (ko.length) { diag("Ces fichiers ne se lisent pas dans ce navigateur : " + ko.map(f => f.name).join(", ") + ".\n" + CONVERT, "bad"); PL.durs = PL.durs.map(d => d > 0 ? d : 0); }
+    plOffsets();
+    if (m && !m.demo) { const order = PL.files.map(f => f.name); if (JSON.stringify(m.vfiles || []) !== JSON.stringify(order)) { m.vfiles = order; touch(m); } }
+  }
+  clearTimeout(vidTimer);
+  vidTimer = setTimeout(() => { if (!v.duration) diag("La vidéo ne se charge pas après 20 secondes. Le format n'est sans doute pas lu par ce navigateur" + (total > 4e9 ? ", ou le fichier est trop lourd pour cet appareil" : "") + ".\n" + CONVERT, "bad"); }, 20000);
+  PL.switching = false; v.src = PL.urls[0]; v.load();
+  plRender();
+}
+function plRender(){
+  const box = $("plBox"); if (!box) return;
+  box.hidden = !plMulti(); if (!plMulti()) return;
+  $("plAsQ").checked = PL.asQ;
+  $("plList").innerHTML = PL.files.map((f, i) => `<li class="${i === PL.idx ? "on" : ""}"><button type="button" class="btn small${i === PL.idx ? " primary" : ""}" data-pljump="${i}">${PL.asQ ? PERIODS[Math.min(i, PERIODS.length - 1)] : "Fichier " + (i + 1)}</button>` +
+    `<span class="plname">${esc(f.name)}</span><span class="hint">${fmt(PL.durs[i])} · début à ${fmt(PL.offs[i])}</span>` +
+    `<span class="plmv"><button type="button" class="btn small ghost" data-plmove="${i}" data-dir="-1" aria-label="Monter"${i === 0 ? " disabled" : ""}>▲</button><button type="button" class="btn small ghost" data-plmove="${i}" data-dir="1" aria-label="Descendre"${i === PL.files.length - 1 ? " disabled" : ""}>▼</button></span></li>`).join("");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.pljump !== undefined) { const v = $("vid"); v.currentTime = PL.offs[+b.dataset.pljump] + 0.01; return; }
+  if (b.dataset.plmove !== undefined) {
+    const i = +b.dataset.plmove, j = i + (+b.dataset.dir); if (j < 0 || j >= PL.files.length) return;
+    [PL.files[i], PL.files[j]] = [PL.files[j], PL.files[i]]; [PL.urls[i], PL.urls[j]] = [PL.urls[j], PL.urls[i]]; [PL.durs[i], PL.durs[j]] = [PL.durs[j], PL.durs[i]];
+    plOffsets(); const m = cur(); if (m && !m.demo) { m.vfiles = PL.files.map(f => f.name); touch(m); }
+    plSwitch(0, 0, false); renderVideo(); toast("Ordre des fichiers modifié. Vérifie le calage des tags du banc.");
+  }
+});
+$("plAsQ").addEventListener("change", e => { PL.asQ = e.target.checked; try { localStorage.setItem("tagmatch.asq", PL.asQ ? "1" : "0"); } catch (x) {} plRender(); });
 
 /* ---------- démarrage ---------- */
 loadLocal();
